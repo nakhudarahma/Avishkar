@@ -2,7 +2,7 @@
 
 > **Nirikshan** (निरीक्षण — "observation") is a civic-tech platform for child safety in India. Ordinary citizens can safely report the child-safety concerns they observe — no investigation, no confrontation, no guesswork — and a verified, human-led response network of trained responders, coordinators, professionals and partner NGOs carries each report through to resolution.
 
-**Made with 💗 by Team Vanguard26**
+**Made with 💗 by Team QuadraSyn**
 
 ---
 
