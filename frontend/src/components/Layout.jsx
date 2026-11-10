@@ -182,7 +182,7 @@ function DesktopSidebar({ items }) {
     );
 }
 
-function MobileTopBar({ onOpenOnboarding }) {
+function MobileTopBar() {
     return (
         <header className="lg:hidden sticky top-0 z-30 bg-background/90 backdrop-blur border-b border-border"
             style={{ paddingTop: "env(safe-area-inset-top)" }}
@@ -190,15 +190,6 @@ function MobileTopBar({ onOpenOnboarding }) {
             <div className="flex items-center justify-between px-4 h-14">
                 <Brand />
                 <div className="flex items-center gap-1.5">
-                    <button
-                        type="button"
-                        onClick={onOpenOnboarding}
-                        data-testid="mobile-nav-onboarding-btn"
-                        className="no-min-touch inline-flex items-center gap-1 rounded-full border border-primary/30 bg-primary/10 hover:bg-primary/20 text-primary px-2.5 py-1.5 text-xs font-semibold transition-colors"
-                        style={{ minHeight: "unset" }}
-                    >
-                        <User className="h-3.5 w-3.5" /> Account
-                    </button>
                     <NotificationsButton />
                     <ThemeToggle />
                 </div>
@@ -207,20 +198,11 @@ function MobileTopBar({ onOpenOnboarding }) {
     );
 }
 
-function DesktopTopBar({ label, onOpenOnboarding }) {
+function DesktopTopBar({ label }) {
     return (
         <header className="hidden lg:flex items-center justify-between border-b border-border bg-background/85 backdrop-blur h-16 px-8">
             <div className="text-secondary text-sm">{label}</div>
             <div className="flex items-center gap-2">
-                <button
-                    type="button"
-                    onClick={onOpenOnboarding}
-                    data-testid="nav-onboarding-btn"
-                    className="no-min-touch inline-flex items-center gap-1.5 rounded-full border border-primary/30 bg-primary/10 hover:bg-primary/20 text-primary px-3.5 py-1.5 text-xs font-semibold transition-colors"
-                    style={{ minHeight: "unset" }}
-                >
-                    <User className="h-3.5 w-3.5" /> Account / Login
-                </button>
                 <NotificationsButton />
                 <ThemeToggle />
             </div>
@@ -310,8 +292,8 @@ export default function Layout() {
         <div className="min-h-dvh flex bg-background text-foreground overflow-x-clip">
             <DesktopSidebar items={config.items} />
             <div className="flex-1 flex flex-col min-w-0 overflow-x-hidden">
-                <DesktopTopBar label={config.label} onOpenOnboarding={() => setShowOnboarding(true)} />
-                <MobileTopBar onOpenOnboarding={() => setShowOnboarding(true)} />
+                <DesktopTopBar label={config.label} />
+                <MobileTopBar />
                 <main
                     key={location.pathname}
                     className="page-enter flex-1 overflow-x-hidden"

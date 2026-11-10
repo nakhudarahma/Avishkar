@@ -53,6 +53,10 @@ function App() {
             <RoleProvider>
                 <BrowserRouter>
                     <Routes>
+                        {/* Auth pages render standalone, without the app sidebar */}
+                        <Route path="/login" element={<Login />} />
+                        <Route path="/l3/login" element={<L3Login />} />
+
                         <Route element={<Layout />}>
                             {/* Citizen */}
                             <Route index element={<Home />} />
@@ -64,7 +68,6 @@ function App() {
                             <Route path="/profile" element={<Profile />} />
                             <Route path="/notifications" element={<Notifications />} />
                             <Route path="/safety" element={<SafetyGuidelines />} />
-                            <Route path="/login" element={<Login />} />
 
                             {/* Level 1 */}
                             <Route path="/l1" element={<L1Home />} />
@@ -86,7 +89,6 @@ function App() {
                             <Route path="/l3/mycases" element={<L3MyCases />} />
                             <Route path="/l3/safety" element={<L3Safety />} />
                             <Route path="/l3/profile" element={<L3Profile />} />
-                            <Route path="/l3/login" element={<L3Login />} />
 
                             {/* NGO */}
                             <Route path="/ngo" element={<NGOHome />} />
