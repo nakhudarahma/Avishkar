@@ -103,7 +103,7 @@ export default function Home() {
                         <Link
                             key={n.id}
                             to={n.caseId ? `/cases/${n.caseId}` : "/notifications"}
-                            className="flex items-start gap-4 p-4 hover:bg-accent/50 transition-colors"
+                            className="flex items-start gap-4 p-4 hover:bg-primary/5 transition-colors"
                         >
                             <span className="grid place-items-center h-9 w-9 rounded-lg bg-soft-teal text-primary shrink-0">
                                 <Bell className="h-4 w-4" />

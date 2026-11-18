@@ -6,55 +6,56 @@
 /* NIRIKSHAN DESIGN TOKENS                                                    */
 /* Colors expressed in HSL (H S% L%) so they compose with Tailwind's          */
 /* `hsl(var(--token))` pattern used by shadcn/ui.                             */
+/* Theme: powder blue #6BA3F5 (main), soft lavender #ECE9F8, sunset peach #F5B69E */
 /* -------------------------------------------------------------------------- */
 
 @layer base {
     :root {
-        /* Base surfaces */
-        --background: 90 11% 97%; /* #F7F8F6 */
-        --foreground: 211 30% 13%; /* #17212B */
-        --card: 0 0% 100%; /* #FFFFFF */
-        --card-foreground: 211 30% 13%;
+        /* Base surfaces — true soft lavender */
+        --background: 245 50% 95%; /* #ECE9F8 soft lavender */
+        --foreground: 244 32% 20%; /* deep indigo */
+        --card: 0 0% 100%; /* crisp white card */
+        --card-foreground: 244 32% 20%;
         --popover: 0 0% 100%;
-        --popover-foreground: 211 30% 13%;
+        --popover-foreground: 244 32% 20%;
 
-        /* Brand */
-        --primary: 174 78% 26%; /* #0F766E deep teal */
-        --primary-foreground: 160 14% 96%;
-        --primary-hover: 174 79% 21%; /* #0B5F59 */
-        --navy: 211 57% 20%; /* #16324F deep navy */
-        --soft-teal: 170 33% 93%; /* #E6F4F1 */
+        /* Brand — true powder blue (hue 214 instead of purple 242) */
+        --primary: 214 82% 64%; /* #5A99F5 powder blue */
+        --primary-foreground: 0 0% 100%;
+        --primary-hover: 214 80% 55%;
+        --navy: 244 32% 22%; /* deep indigo */
+        --soft-teal: 214 75% 92%; /* powder blue tint */
 
         /* Neutrals */
-        --secondary: 150 8% 94%; /* #EEF1EF divider */
-        --secondary-foreground: 211 30% 13%;
-        --muted: 140 6% 90%; /* subtle chip bg */
-        --muted-foreground: 213 9% 57%; /* #89919C muted text */
-        --secondary-text: 215 12% 40%; /* #5B6573 */
-        --accent: 170 33% 93%; /* soft teal accent */
-        --accent-foreground: 174 78% 26%;
-        --border: 140 6% 90%; /* #E2E6E3 */
-        --input: 140 6% 90%;
-        --ring: 174 78% 26%;
-        --divider: 150 8% 94%;
+        --secondary: 245 35% 91%;
+        --secondary-foreground: 244 32% 20%;
+        --muted: 245 30% 90%;
+        --muted-foreground: 244 14% 42%;
+        --secondary-text: 244 20% 32%;
+        --accent: 17 81% 79%; /* #F5B69E warm sunset peach */
+        --accent-foreground: 20 45% 24%;
+        --border: 245 25% 86%;
+        --input: 245 25% 86%;
+        --ring: 214 82% 64%;
+        --divider: 245 25% 88%;
 
         /* Status */
         --verified: 123 46% 34%; /* #2E7D32 */
         --pending: 35 71% 42%; /* #B7791F */
         --emergency: 0 65% 47%; /* #C62828 */
-        --info: 211 63% 40%; /* #2563A6 */
+        --info: 214 75% 58%;
         --resolved: 158 41% 34%; /* #357A63 */
 
-        /* Shadcn destructive alias -> emergency */
+        /* Shadcn destructive alias */
         --destructive: 0 65% 47%;
         --destructive-foreground: 0 0% 100%;
 
         /* Charts */
-        --chart-1: 174 78% 26%;
-        --chart-2: 211 57% 20%;
-        --chart-3: 158 41% 34%;
-        --chart-4: 35 71% 42%;
-        --chart-5: 211 63% 40%;
+        --chart-1: 214 82% 64%; /* powder blue */
+        --chart-2: 17 81% 79%; /* sunset peach */
+        --chart-3: 245 50% 95%; /* soft lavender */
+        --chart-4: 244 32% 32%; /* deep indigo */
+        --chart-5: 158 41% 34%;
 
         --radius: 0.75rem;
 
@@ -66,45 +67,45 @@
     }
 
     .dark {
-        --background: 210 37% 9%; /* #0F1720 */
-        --foreground: 160 14% 96%; /* #F4F7F6 */
-        --card: 207 33% 13%; /* #17232D surface */
-        --card-foreground: 160 14% 96%;
-        --popover: 207 31% 17%;
-        --popover-foreground: 160 14% 96%;
+        --background: 244 25% 15%; /* deep soft lavender slate */
+        --foreground: 245 45% 95%; /* #ECE9F8 soft lavender text */
+        --card: 244 22% 20%;
+        --card-foreground: 245 45% 95%;
+        --popover: 244 20% 23%;
+        --popover-foreground: 245 45% 95%;
 
-        --primary: 176 78% 36%; /* #14A39A interactive teal */
-        --primary-foreground: 210 37% 9%;
-        --primary-hover: 174 78% 26%;
-        --navy: 210 43% 17%; /* #182B3D */
-        --soft-teal: 178 53% 15%; /* #123B3A */
+        --primary: 214 85% 70%; /* #72A9F8 bright powder blue */
+        --primary-foreground: 220 40% 12%;
+        --primary-hover: 214 85% 76%;
+        --navy: 244 32% 18%;
+        --soft-teal: 214 35% 26%; /* muted powder blue */
 
-        --secondary: 207 26% 20%; /* divider */
-        --secondary-foreground: 160 14% 96%;
-        --muted: 207 24% 22%;
-        --muted-foreground: 207 9% 56%;
-        --secondary-text: 207 12% 76%;
-        --accent: 178 53% 15%;
-        --accent-foreground: 176 78% 36%;
-        --border: 207 24% 22%; /* #2A3944 */
-        --input: 207 24% 22%;
-        --ring: 176 78% 36%;
-        --divider: 207 26% 20%;
+        --secondary: 244 18% 24%;
+        --secondary-foreground: 245 45% 95%;
+        --muted: 244 16% 26%;
+        --muted-foreground: 244 18% 72%;
+        --secondary-text: 244 24% 82%;
+        --accent: 214 30% 26%; /* soft powder slate (no more burnt orange brown) */
+        --accent-foreground: 214 85% 82%;
+        --border: 244 16% 28%;
+        --input: 244 16% 28%;
+        --ring: 214 85% 70%;
+        --divider: 244 16% 24%;
 
         --verified: 122 39% 49%; /* #4CAF50 */
         --pending: 41 66% 53%; /* #D6A43A */
         --emergency: 1 83% 63%; /* #EF5350 */
-        --info: 210 60% 60%; /* #5B9BD5 */
+        --info: 214 75% 70%;
         --resolved: 157 40% 50%; /* #4FAF8A */
 
         --destructive: 1 83% 63%;
-        --destructive-foreground: 210 37% 9%;
+        --destructive-foreground: 244 28% 13%;
 
-        --chart-1: 176 78% 36%;
-        --chart-2: 210 60% 60%;
-        --chart-3: 157 40% 50%;
-        --chart-4: 41 66% 53%;
-        --chart-5: 160 14% 96%;
+        --chart-1: 214 85% 70%; /* powder blue */
+        --chart-2: 17 81% 79%; /* sunset peach */
+        --chart-3: 245 45% 95%; /* lavender */
+        --chart-4: 244 30% 80%;
+        --chart-5: 157 40% 50%;
     }
 }
 
@@ -198,8 +199,8 @@
     }
 
     ::selection {
-        background: hsl(var(--soft-teal));
-        color: hsl(var(--primary));
+        background: hsl(var(--primary) / 0.2);
+        color: hsl(var(--foreground));
     }
 
     /* Prevent content from going under device notch/home indicator */
@@ -344,6 +345,49 @@
 }
 .sheet-enter {
     animation: sheet-up 300ms cubic-bezier(0.32, 0.72, 0, 1);
+}
+
+/* Login background slow zoom */
+.login-bg-image {
+    transform: scale(1);
+    animation: login-bg-zoom 30s ease-in-out infinite alternate;
+    will-change: transform;
+}
+@keyframes login-bg-zoom {
+    from {
+        transform: scale(1);
+    }
+    to {
+        transform: scale(1.06);
+    }
+}
+
+/* Login staggered entrance */
+.login-enter {
+    opacity: 0;
+    animation: login-fade-up 650ms ease-out forwards;
+}
+@keyframes login-fade-up {
+    from {
+        opacity: 0;
+        transform: translateY(12px);
+    }
+    to {
+        opacity: 1;
+        transform: translateY(0);
+    }
+}
+
+@media (prefers-reduced-motion: reduce) {
+    .login-bg-image {
+        animation: none;
+        transform: scale(1);
+    }
+    .login-enter {
+        animation: none;
+        opacity: 1;
+        transform: none;
+    }
 }
 
 /* Emergent visual editor pass-through */

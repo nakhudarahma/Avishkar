@@ -24,7 +24,7 @@ export default function DevRoleSwitcher({ variant = "sidebar" }) {
         return (
             <div
                 data-testid="dev-role-switcher-sidebar"
-                className="rounded-xl border border-dashed border-border bg-accent/40 p-3"
+                className="rounded-xl border border-dashed border-border bg-card/60 p-3"
             >
                 <div className="flex items-center gap-2 mb-2">
                     <FlaskConical className="h-3.5 w-3.5 text-secondary" />

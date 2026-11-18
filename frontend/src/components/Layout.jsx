@@ -108,7 +108,7 @@ function ThemeToggle() {
             onClick={toggleTheme}
             data-testid="theme-toggle"
             aria-label="Toggle theme"
-            className="no-min-touch grid place-items-center h-10 w-10 rounded-full border border-border bg-card hover:bg-accent transition-colors"
+            className="no-min-touch grid place-items-center h-10 w-10 rounded-full border border-border bg-card hover:bg-primary/10 hover:border-primary/40 transition-colors"
             style={{ minHeight: "unset" }}
         >
             {theme === "dark" ? (
@@ -128,7 +128,7 @@ function NotificationsButton() {
             onClick={() => navigate("/notifications")}
             data-testid="header-notifications-btn"
             aria-label="Notifications"
-            className="no-min-touch relative grid place-items-center h-10 w-10 rounded-full border border-border bg-card hover:bg-accent transition-colors"
+            className="no-min-touch relative grid place-items-center h-10 w-10 rounded-full border border-border bg-card hover:bg-primary/10 hover:border-primary/40 transition-colors"
             style={{ minHeight: "unset" }}
         >
             <Bell className="h-4 w-4 text-foreground" />
@@ -160,7 +160,7 @@ function DesktopSidebar({ items }) {
                                 "flex items-center gap-3 px-3 py-2.5 rounded-lg text-sm font-medium transition-colors",
                                 isActive
                                     ? "bg-soft-teal text-primary"
-                                    : "text-secondary hover:bg-accent hover:text-foreground"
+                                    : "text-muted-foreground hover:bg-primary/10 hover:text-foreground"
                             )
                         }
                     >
@@ -199,7 +199,7 @@ function MobileTopBar() {
 function DesktopTopBar({ label }) {
     return (
         <header className="hidden lg:flex items-center justify-between border-b border-border bg-background/85 backdrop-blur h-16 px-8">
-            <div className="text-secondary text-sm">{label}</div>
+            <div className="text-muted-foreground text-sm">{label}</div>
             <div className="flex items-center gap-2">
                 <NotificationsButton />
                 <ThemeToggle />
@@ -246,7 +246,7 @@ function MobileBottomNav({ items }) {
                                     "flex flex-col items-center justify-center pt-2 pb-1.5 px-1 transition-colors relative min-h-[52px]",
                                     active
                                         ? "text-primary font-semibold"
-                                        : "text-muted hover:text-foreground"
+                                        : "text-muted-foreground hover:text-foreground"
                                 )}
                                 style={{ minHeight: "unset" }}
                             >
