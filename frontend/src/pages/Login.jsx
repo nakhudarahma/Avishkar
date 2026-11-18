@@ -1,5 +1,5 @@
 import React, { useState } from "react";
-import { useNavigate, Link } from "react-router-dom";
+import { useNavigate, Link, useSearchParams } from "react-router-dom";
 import { toast } from "sonner";
 import {
     ShieldCheck,
@@ -18,6 +18,7 @@ import {
     X,
 } from "lucide-react";
 import { useRole, ROLES } from "@/lib/role";
+import { isOnboardingComplete, skipOnboardingForDemo, clearOnboarding } from "@/lib/onboardingStore";
 import { useTheme } from "@/lib/theme";
 import { cn } from "@/lib/utils";
 import {
@@ -160,35 +161,55 @@ function TrustPoints({ tone = "onLight", className }) {
 
 export default function Login() {
     const navigate = useNavigate();
+    const [searchParams] = useSearchParams();
     const { setRole } = useRole();
-    const [mode, setMode] = useState("signin"); // "signin" | "signup"
+    const [mode, setMode] = useState(() =>
+        searchParams.get("mode") === "signup" ? "signup" : "signin"
+    ); // "signin" | "signup"
     const [isSubmitting, setIsSubmitting] = useState(false);
-    const [showDemoPicker, setShowDemoPicker] = useState(false);
+    const [showRolePicker, setShowRolePicker] = useState(false);
+    const [pickerMode, setPickerMode] = useState("demo"); // "demo" | "google"
 
     const handleGoogleAuth = () => {
         setIsSubmitting(true);
         setTimeout(() => {
             setIsSubmitting(false);
-            setRole("citizen");
-            toast.success(
-                mode === "signup"
-                    ? "Account created with Google! Welcome to Nirikshan."
-                    : "Successfully signed in with Google!"
-            );
-            navigate("/");
+            setPickerMode("google");
+            setShowRolePicker(true);
         }, 600);
     };
 
     const handleDemoSignIn = () => {
-        setShowDemoPicker(true);
+        setPickerMode("demo");
+        setShowRolePicker(true);
     };
 
-    const handleDemoRoleSelect = (roleId) => {
+    const handleRoleSelect = (roleId) => {
         const role = ROLES.find((r) => r.id === roleId);
         if (!role) return;
-        setShowDemoPicker(false);
+        setShowRolePicker(false);
         setRole(role.id);
-        toast.success(`Signed in to the ${role.label} demo account.`);
+
+        // Demo accounts skip onboarding and go straight to their portal.
+        if (pickerMode === "demo") {
+            skipOnboardingForDemo();
+            toast.success(`Signed in to the ${role.label} demo account.`);
+            navigate(role.basePath);
+            return;
+        }
+
+        // Google sign-in is treated as successful here. In signup mode or for new citizens,
+        // take them directly to profile onboarding.
+        if (role.id === "citizen") {
+            if (mode === "signup" || !isOnboardingComplete()) {
+                clearOnboarding();
+                toast.success("Signed in with Google. Let's finish your profile.");
+                navigate("/onboarding");
+                return;
+            }
+        }
+
+        toast.success(`Signed in as ${role.label}.`);
         navigate(role.basePath);
     };
 
@@ -435,34 +456,38 @@ export default function Login() {
             {/* ------------------------------------------------------------ */}
             {/* Demo account picker                                          */}
             {/* ------------------------------------------------------------ */}
-            {showDemoPicker && (
+            {showRolePicker && (
                 <div
                     className="fixed inset-0 z-50 flex items-end justify-center p-4 sm:items-center"
                     role="dialog"
                     aria-modal="true"
-                    aria-labelledby="demo-picker-title"
+                    aria-labelledby="role-picker-title"
                 >
                     <div
                         className="absolute inset-0 bg-background/80 backdrop-blur-sm"
-                        onClick={() => setShowDemoPicker(false)}
+                        onClick={() => setShowRolePicker(false)}
                     />
                     <div className="animate-in fade-in-0 zoom-in-95 slide-in-from-bottom-4 relative w-full max-w-md rounded-3xl border border-border/60 bg-card p-6 shadow-2xl duration-300 sm:p-8">
                         <div className="mb-6 flex items-start justify-between gap-4">
                             <div>
                                 <h2
-                                    id="demo-picker-title"
+                                    id="role-picker-title"
                                     className="font-display text-2xl font-bold tracking-tight text-foreground"
                                 >
-                                    Try a demo account
+                                    {pickerMode === "google"
+                                        ? "Choose your profile"
+                                        : "Try a demo account"}
                                 </h2>
                                 <p className="mt-1 text-sm text-secondary">
-                                    Choose a portal to explore with sample data.
+                                    {pickerMode === "google"
+                                        ? "How would you like to continue in Nirikshan?"
+                                        : "Choose a portal to explore with sample data."}
                                 </p>
                             </div>
                             <button
                                 type="button"
-                                onClick={() => setShowDemoPicker(false)}
-                                aria-label="Close demo account picker"
+                                onClick={() => setShowRolePicker(false)}
+                                aria-label="Close profile picker"
                                 className="no-min-touch grid h-9 w-9 shrink-0 place-items-center rounded-full text-muted transition-colors hover:bg-accent hover:text-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
                                 style={{ minHeight: "unset" }}
                             >
@@ -478,7 +503,7 @@ export default function Login() {
                                     <button
                                         key={role.id}
                                         type="button"
-                                        onClick={() => handleDemoRoleSelect(role.id)}
+                                        onClick={() => handleRoleSelect(role.id)}
                                         data-testid={`demo-role-${role.id}`}
                                         className="group flex w-full items-center gap-4 rounded-2xl border border-border bg-background/60 p-4 text-left transition-all duration-200 hover:-translate-y-px hover:border-primary/40 hover:bg-accent hover:shadow-md focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 focus-visible:ring-offset-card"
                                     >

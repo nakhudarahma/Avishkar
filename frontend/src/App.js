@@ -16,6 +16,7 @@ import Profile from "@/pages/Profile";
 import Notifications from "@/pages/Notifications";
 import SafetyGuidelines from "@/pages/SafetyGuidelines";
 import Login from "@/pages/Login";
+import Onboarding from "@/pages/Onboarding";
 
 // Level 1
 import L1Home from "@/pages/l1/L1Home";
@@ -56,6 +57,7 @@ function App() {
                         {/* Auth pages render standalone, without the app sidebar */}
                         <Route path="/login" element={<Login />} />
                         <Route path="/l3/login" element={<L3Login />} />
+                        <Route path="/onboarding" element={<Onboarding />} />
 
                         <Route element={<Layout />}>
                             {/* Citizen */}

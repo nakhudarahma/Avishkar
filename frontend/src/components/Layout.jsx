@@ -1,5 +1,3 @@
-import { useState, useEffect } from "react";
-import WelcomeOnboardingModal from "@/components/WelcomeOnboardingModal";
 import { Link, NavLink, Outlet, useLocation, useNavigate } from "react-router-dom";
 import {
     Home as HomeIcon,
@@ -279,15 +277,6 @@ export default function Layout() {
     const { role } = useRole();
     const config = NAV_CONFIG[role] ?? NAV_CONFIG.citizen;
 
-    const [showOnboarding, setShowOnboarding] = useState(false);
-
-    useEffect(() => {
-        if (!sessionStorage.getItem("nirikshan_welcome_shown")) {
-            setShowOnboarding(true);
-            sessionStorage.setItem("nirikshan_welcome_shown", "true");
-        }
-    }, []);
-
     return (
         <div className="min-h-dvh flex bg-background text-foreground overflow-x-clip">
             <DesktopSidebar items={config.items} />
@@ -310,7 +299,6 @@ export default function Layout() {
                 </div>
             </div>
             <MobileBottomNav items={config.items} />
-            <WelcomeOnboardingModal isOpen={showOnboarding} onClose={() => setShowOnboarding(false)} />
         </div>
     );
 }

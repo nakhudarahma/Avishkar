@@ -1,4 +1,4 @@
-import React, { useMemo, useState } from "react";
+import React, { useEffect, useMemo, useState } from "react";
 import { useNavigate, Link } from "react-router-dom";
 import {
     ArrowLeft,
@@ -16,6 +16,7 @@ import {
 import { PageHeader } from "@/components/SectionHeader";
 import PrivacyNote from "@/components/PrivacyNote";
 import { OBSERVATIONS } from "@/lib/mockData";
+import { isOnboardingComplete } from "@/lib/onboardingStore";
 import { cn } from "@/lib/utils";
 
 const STEPS = [
@@ -143,6 +144,15 @@ function Success({ caseCode }) {
 
 export default function Report() {
     const navigate = useNavigate();
+    const onboarded = isOnboardingComplete();
+
+    // Citizens must finish onboarding before submitting a report.
+    useEffect(() => {
+        if (!onboarded) {
+            navigate("/onboarding", { replace: true });
+        }
+    }, [onboarded, navigate]);
+
     const [step, setStep] = useState(1);
     const [submitted, setSubmitted] = useState(null);
     const [form, setForm] = useState({
@@ -209,6 +219,10 @@ export default function Report() {
                 : [...form.observations, id],
         });
     };
+
+    if (!onboarded) {
+        return null;
+    }
 
     if (submitted) {
         return (

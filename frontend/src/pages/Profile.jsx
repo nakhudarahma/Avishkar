@@ -29,6 +29,7 @@ import StatCard from "@/components/StatCard";
 import { ToneBadge } from "@/components/StatusBadge";
 import { useTheme } from "@/lib/theme";
 import { useRole } from "@/lib/role";
+import { clearOnboarding } from "@/lib/onboardingStore";
 import { CITIZEN, IMPACT } from "@/lib/mockData";
 import { cn } from "@/lib/utils";
 
@@ -359,6 +360,7 @@ export default function Profile() {
                             <button
                                 type="button"
                                 onClick={() => {
+                                    clearOnboarding();
                                     setShowLogoutConfirm(false);
                                     toast.success("Logged out successfully.");
                                     setRole("citizen");
