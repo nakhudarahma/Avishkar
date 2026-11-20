@@ -4,6 +4,7 @@ import { BrowserRouter, Routes, Route, Navigate } from "react-router-dom";
 import { Toaster } from "@/components/ui/sonner";
 import { ThemeProvider } from "@/lib/theme";
 import { RoleProvider } from "@/lib/role";
+import { DemoStoreProvider } from "@/lib/demoStore";
 import Layout from "@/components/Layout";
 
 // Citizen
@@ -24,6 +25,7 @@ import L1Requests from "@/pages/l1/L1Requests";
 import L1Cases from "@/pages/l1/L1Cases";
 import L1Safety from "@/pages/l1/L1Safety";
 import L1Profile from "@/pages/l1/L1Profile";
+import L1Signup from "@/pages/l1/L1Signup";
 
 // Level 2
 import L2Home from "@/pages/l2/L2Home";
@@ -31,6 +33,7 @@ import L2Assistance from "@/pages/l2/L2Assistance";
 import L2Cases from "@/pages/l2/L2Cases";
 import L2Safety from "@/pages/l2/L2Safety";
 import L2Profile from "@/pages/l2/L2Profile";
+import L2Signup from "@/pages/l2/L2Signup";
 
 // Level 3
 import L3Home from "@/pages/l3/L3Home";
@@ -47,16 +50,21 @@ import NGOAssigned from "@/pages/ngo/NGOAssigned";
 import NGOImpact from "@/pages/ngo/NGOImpact";
 import NGOProfile from "@/pages/ngo/NGOProfile";
 import NGOProfessionals from "@/pages/ngo/NGOProfessionals";
+import NGOSignup from "@/pages/ngo/NGOSignup";
 
 function App() {
     return (
         <ThemeProvider>
             <RoleProvider>
-                <BrowserRouter>
+                <DemoStoreProvider>
+                    <BrowserRouter>
                     <Routes>
                         {/* Auth pages render standalone, without the app sidebar */}
                         <Route path="/login" element={<Login />} />
                         <Route path="/l3/login" element={<L3Login />} />
+                        <Route path="/l1/signup" element={<L1Signup />} />
+                        <Route path="/l2/signup" element={<L2Signup />} />
+                        <Route path="/ngo/signup" element={<NGOSignup />} />
                         <Route path="/onboarding" element={<Onboarding />} />
 
                         <Route element={<Layout />}>
@@ -103,8 +111,9 @@ function App() {
                             <Route path="*" element={<Navigate to="/" replace />} />
                         </Route>
                     </Routes>
-                </BrowserRouter>
-                <Toaster richColors position="top-center" />
+                    </BrowserRouter>
+                    <Toaster richColors position="top-center" />
+                </DemoStoreProvider>
             </RoleProvider>
         </ThemeProvider>
     );

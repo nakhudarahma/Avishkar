@@ -1,6 +1,8 @@
+import ModalPortal from "@/components/ModalPortal";
 import React, { useState } from "react";
-import { Link, useNavigate } from "react-router-dom";
+import { useNavigate, Link } from "react-router-dom";
 import { toast } from "sonner";
+import { clearOnboarding } from "@/lib/onboardingStore";
 import {
     Building2,
     ChevronRight,
@@ -217,8 +219,10 @@ export default function NGOProfile() {
                         type="button"
                         data-testid="ngo-logout-btn"
                         onClick={() => {
+                            // Clear current user/role from shared state and return to main login.
+                            clearOnboarding();
                             toast.success("Logged out successfully.");
-                            setRole("citizen");
+                            setRole(null);
                             navigate("/login");
                         }}
                         className="inline-flex items-center justify-center gap-2 rounded-full border border-emergency/30 bg-emergency/10 hover:bg-emergency/20 text-emergency px-5 py-2 text-xs font-semibold transition-colors"
@@ -230,7 +234,7 @@ export default function NGOProfile() {
 
             {/* MODALS */}
             {activeModal === "privacy" && (
-                <div className="fixed inset-0 z-50 bg-background/80 backdrop-blur-sm flex items-center justify-center p-4">
+                <ModalPortal><div className="fixed inset-0 z-[1000] bg-background/80 backdrop-blur-sm flex items-center justify-center p-4">
                     <div className="bg-card border border-border rounded-2xl w-full max-w-lg p-6 shadow-xl space-y-5 animate-in fade-in zoom-in-95 duration-200">
                         <div className="flex items-center justify-between">
                             <div className="flex items-center gap-3">
@@ -277,11 +281,11 @@ export default function NGOProfile() {
                             </button>
                         </div>
                     </div>
-                </div>
+                </div></ModalPortal>
             )}
 
             {activeModal === "safety" && (
-                <div className="fixed inset-0 z-50 bg-background/80 backdrop-blur-sm flex items-center justify-center p-4">
+                <ModalPortal><div className="fixed inset-0 z-[1000] bg-background/80 backdrop-blur-sm flex items-center justify-center p-4">
                     <div className="bg-card border border-border rounded-2xl w-full max-w-lg p-6 shadow-xl space-y-5 animate-in fade-in zoom-in-95 duration-200">
                         <div className="flex items-center justify-between">
                             <div className="flex items-center gap-3">
@@ -325,11 +329,11 @@ export default function NGOProfile() {
                             </button>
                         </div>
                     </div>
-                </div>
+                </div></ModalPortal>
             )}
 
             {activeModal === "settings" && (
-                <div className="fixed inset-0 z-50 bg-background/80 backdrop-blur-sm flex items-center justify-center p-4">
+                <ModalPortal><div className="fixed inset-0 z-[1000] bg-background/80 backdrop-blur-sm flex items-center justify-center p-4">
                     <div className="bg-card border border-border rounded-2xl w-full max-w-lg p-6 shadow-xl space-y-5 animate-in fade-in zoom-in-95 duration-200">
                         <div className="flex items-center justify-between">
                             <div className="flex items-center gap-3">
@@ -397,7 +401,7 @@ export default function NGOProfile() {
                             </div>
                         </form>
                     </div>
-                </div>
+                </div></ModalPortal>
             )}
         </div>
     );

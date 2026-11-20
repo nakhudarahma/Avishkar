@@ -1,3 +1,4 @@
+import ModalPortal from "@/components/ModalPortal";
 import React, { useState } from "react";
 import { toast } from "sonner";
 import {
@@ -233,7 +234,7 @@ function AssignProfessionalModal({ caseItem, onAssign, onClose }) {
     const [selected, setSelected] = useState(null);
 
     return (
-        <div className="fixed inset-0 z-50 bg-background/80 backdrop-blur-sm flex items-center justify-center p-4">
+        <ModalPortal><div className="fixed inset-0 z-[1000] bg-background/80 backdrop-blur-sm flex items-center justify-center p-4">
             <div className="bg-card border border-border rounded-2xl w-full max-w-md p-6 shadow-xl space-y-5 animate-in fade-in zoom-in-95 duration-200">
                 <div className="flex items-start justify-between gap-3">
                     <div className="flex items-center gap-3">
@@ -308,7 +309,7 @@ function AssignProfessionalModal({ caseItem, onAssign, onClose }) {
                     </button>
                 </div>
             </div>
-        </div>
+        </div></ModalPortal>
     );
 }
 

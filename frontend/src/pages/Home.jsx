@@ -14,11 +14,12 @@ import CaseCard from "@/components/CaseCard";
 import StatCard from "@/components/StatCard";
 import PrivacyNote from "@/components/PrivacyNote";
 import { CASES, CITIZEN, IMPACT, NOTIFICATIONS } from "@/lib/mockData";
+import { getCitizenRecentUpdates } from "@/lib/recentUpdatesStore";
 
 export default function Home() {
     const navigate = useNavigate();
     const activeCases = CASES.filter((c) => c.status !== "resolved").slice(0, 3);
-    const recentUpdates = NOTIFICATIONS.slice(0, 3);
+    const recentUpdates = [...getCitizenRecentUpdates(), ...NOTIFICATIONS].slice(0, 3);
 
     return (
         <div className="max-w-5xl mx-auto px-4 sm:px-6 lg:px-10 py-4 sm:py-6 lg:py-10 space-y-6 sm:space-y-8">

@@ -1,6 +1,8 @@
+import ModalPortal from "@/components/ModalPortal";
 import React, { useState } from "react";
 import { Link, useNavigate } from "react-router-dom";
 import { toast } from "sonner";
+import { clearOnboarding } from "@/lib/onboardingStore";
 import {
     ShieldCheck,
     User as UserIcon,
@@ -246,7 +248,7 @@ export default function L1Profile() {
 
             {/* Logout Confirmation Modal */}
             {showLogoutConfirm && (
-                <div className="fixed inset-0 z-50 bg-background/80 backdrop-blur-sm flex items-center justify-center p-4">
+                <ModalPortal><div className="fixed inset-0 z-[1000] bg-background/80 backdrop-blur-sm flex items-center justify-center p-4">
                     <div className="bg-card border border-border rounded-2xl w-full max-w-sm p-6 shadow-2xl space-y-5 animate-in fade-in zoom-in-95 duration-200">
                         <div className="flex items-center gap-3">
                             <span className="grid place-items-center h-11 w-11 rounded-xl bg-emergency/10 text-emergency shrink-0">
@@ -261,9 +263,11 @@ export default function L1Profile() {
                             <button
                                 type="button"
                                 onClick={() => {
+                                    // Clear current user/role from shared state and return to main login.
+                                    clearOnboarding();
                                     setShowLogoutConfirm(false);
                                     toast.success("Logged out successfully.");
-                                    setRole("citizen");
+                                    setRole(null);
                                     navigate("/login");
                                 }}
                                 className="flex-1 rounded-full bg-emergency hover:bg-emergency/90 text-white py-2 text-xs font-semibold transition-colors"
@@ -279,11 +283,11 @@ export default function L1Profile() {
                             </button>
                         </div>
                     </div>
-                </div>
+                </div></ModalPortal>
             )}
 
             {activeModal === "privacy" && (
-                <div className="fixed inset-0 z-50 bg-background/80 backdrop-blur-sm flex items-center justify-center p-4">
+                <ModalPortal><div className="fixed inset-0 z-[1000] bg-background/80 backdrop-blur-sm flex items-center justify-center p-4">
                     <div className="bg-card border border-border rounded-2xl w-full max-w-lg p-6 shadow-xl space-y-5 animate-in fade-in zoom-in-95 duration-200">
                         <div className="flex items-center justify-between">
                             <div className="flex items-center gap-3">
@@ -330,11 +334,11 @@ export default function L1Profile() {
                             </button>
                         </div>
                     </div>
-                </div>
+                </div></ModalPortal>
             )}
 
             {activeModal === "settings" && (
-                <div className="fixed inset-0 z-50 bg-background/80 backdrop-blur-sm flex items-center justify-center p-4">
+                <ModalPortal><div className="fixed inset-0 z-[1000] bg-background/80 backdrop-blur-sm flex items-center justify-center p-4">
                     <div className="bg-card border border-border rounded-2xl w-full max-w-lg p-6 shadow-xl space-y-5 animate-in fade-in zoom-in-95 duration-200">
                         <div className="flex items-center justify-between">
                             <div className="flex items-center gap-3">
@@ -402,12 +406,12 @@ export default function L1Profile() {
                             </div>
                         </form>
                     </div>
-                </div>
+                </div></ModalPortal>
             )}
 
             {/* PCRN Level 2 Info Modal */}
             {activeModal === "pcrn-info" && (
-                <div className="fixed inset-0 z-50 bg-background/80 backdrop-blur-sm flex items-center justify-center p-4">
+                <ModalPortal><div className="fixed inset-0 z-[1000] bg-background/80 backdrop-blur-sm flex items-center justify-center p-4">
                     <div className="bg-card border border-border rounded-2xl w-full max-w-lg p-6 shadow-xl space-y-6 animate-in fade-in zoom-in-95 duration-200 max-h-[90vh] overflow-y-auto">
                         <div className="flex items-start justify-between gap-3">
                             <div className="flex items-center gap-3">
@@ -490,12 +494,12 @@ export default function L1Profile() {
                             </button>
                         </div>
                     </div>
-                </div>
+                </div></ModalPortal>
             )}
 
             {/* PCRN Level 2 Verification Request Modal */}
             {activeModal === "pcrn-verify" && (
-                <div className="fixed inset-0 z-50 bg-background/80 backdrop-blur-sm flex items-center justify-center p-4">
+                <ModalPortal><div className="fixed inset-0 z-[1000] bg-background/80 backdrop-blur-sm flex items-center justify-center p-4">
                     <div className="bg-card border border-border rounded-2xl w-full max-w-md p-6 shadow-xl space-y-5 animate-in fade-in zoom-in-95 duration-200">
                         <div className="flex items-start justify-between gap-3">
                             <div className="flex items-center gap-3">
@@ -559,7 +563,7 @@ export default function L1Profile() {
                             </button>
                         </div>
                     </div>
-                </div>
+                </div></ModalPortal>
             )}
         </div>
     );

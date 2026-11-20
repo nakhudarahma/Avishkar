@@ -178,24 +178,6 @@ export default function NGOHome() {
                 </div>
             </section>
 
-            <section className="rounded-2xl border border-border bg-card p-5 flex flex-col sm:flex-row items-start sm:items-center justify-between gap-4">
-                <div>
-                    <div className="text-sm font-medium text-foreground">
-                        Your team spotted a concern in the field?
-                    </div>
-                    <div className="text-xs text-muted mt-0.5">
-                        File a citizen report to open the case in Nirikshan.
-                    </div>
-                </div>
-                <Link
-                    to="/report"
-                    data-testid="ngo-report-btn"
-                    className="inline-flex items-center gap-2 rounded-full bg-primary hover:bg-primary-hover text-primary-foreground px-4 py-2 text-sm font-medium"
-                >
-                    Report a Case <ArrowRight className="h-4 w-4" />
-                </Link>
-            </section>
-
             <PrivacyNote>
                 <div className="text-foreground font-medium mb-1 flex items-center gap-1.5">
                     <ShieldCheck className="h-4 w-4 text-primary" /> Progressive

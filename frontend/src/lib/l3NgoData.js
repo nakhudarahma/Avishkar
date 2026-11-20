@@ -29,8 +29,29 @@ export const L3_ACTIVE_CASES = [
         status: "assigned",
         source: "Level 2 · Meera",
         organization: "Nirikshan Demo Child Support",
+        // TODO: BACKEND: replace mock organization contact with assigned NGO record.
+        organizationContact: { name: "Nirikshan Demo Child Support", phone: "+91 90000 00101" },
         childPresent: "Yes",
         note: "L2 responder has coordinated shelter placement. Awaiting formal intake by CWC.",
+        // TODO: BACKEND: replace mock responder profiles/timelines with real case participants and event history.
+        l1Responder: { name: "Ravi Deshmukh", level: "Level 1", verified: true, phone: "+91 90000 00011" },
+        l2Responder: { name: "Meera Kulkarni", level: "Level 2", verified: true, phone: "+91 90000 00021" },
+        stepInfo: {
+            l1: { by: "Ravi (L1)", at: "10:18 AM" },
+            l2: { by: "Meera (L2)", at: "10:42 AM" },
+            l3: { by: "Dr. Aparna Iyer (L3)", at: "11:05 AM" },
+            resolved: null,
+        },
+        timeline: [
+            { actor: "Ravi (L1)", at: "10:10 AM", text: "Arrived at location near the junction." },
+            { actor: "Ravi (L1)", at: "10:18 AM", text: "Confirmed situation: child appears unattended, no guardian nearby." },
+            { actor: "Ravi (L1)", at: "10:24 AM", text: "NGO alerted and assistance requested." },
+            { actor: "Meera (L2)", at: "10:42 AM", text: "Arrived at location and coordinated with L1 responder." },
+            { actor: "Meera (L2)", at: "10:50 AM", text: "Confirmed situation: child present, awaiting safe handover." },
+            { actor: "Meera (L2)", at: "11:18 AM", text: "Situation changed: temporary shelter contact identified nearby." },
+            { actor: "Meera (L2)", at: "11:30 AM", text: "Handover note: Child calm, waiting with responder for formal intake." },
+            { actor: "Meera (L2)", at: "11:32 AM", text: "L2 left · 11:32 AM" },
+        ],
         sensitive: {
             childProfile:
                 "Approx. 6 years · appears in reasonable health · non-verbal about family. No visible injuries.",
@@ -48,8 +69,32 @@ export const L3_ACTIVE_CASES = [
         status: "intervention",
         source: "Level 2 · Meera",
         organization: "Nirikshan Demo Child Support",
+        // TODO: BACKEND: replace mock organization contact with assigned NGO record.
+        organizationContact: { name: "Nirikshan Demo Child Support", phone: "+91 90000 00101" },
         childPresent: "Not sure",
         note: "Coordinated with local police for a joint welfare check. Shelter placement in progress.",
+        // TODO: BACKEND: replace mock responder profiles/timelines with real case participants and event history.
+        l1Responder: { name: "Anaya Patil", level: "Level 1", verified: true, phone: "+91 90000 00012" },
+        l2Responder: { name: "Meera Kulkarni", level: "Level 2", verified: true, phone: "+91 90000 00021" },
+        l3Reviewed: true,
+        l3InterventionStarted: true,
+        stepInfo: {
+            l1: { by: "Anaya (L1)", at: "9:05 AM" },
+            l2: { by: "Meera (L2)", at: "9:40 AM" },
+            l3: { by: "Dr. Aparna Iyer (L3)", at: "10:20 AM" },
+            resolved: null,
+        },
+        timeline: [
+            { actor: "Anaya (L1)", at: "8:55 AM", text: "Arrived near reported construction site." },
+            { actor: "Anaya (L1)", at: "9:05 AM", text: "Confirmed situation: unsafe living conditions observed, children not clearly visible." },
+            { actor: "Anaya (L1)", at: "9:12 AM", text: "NGO alerted for welfare check." },
+            { actor: "Meera (L2)", at: "9:40 AM", text: "Arrived at location to support verification." },
+            { actor: "Meera (L2)", at: "9:52 AM", text: "Situation changed: site activity increased, visibility limited." },
+            { actor: "Meera (L2)", at: "10:05 AM", text: "Handover note: Coordinated with local contact for joint welfare check." },
+            { actor: "Meera (L2)", at: "10:08 AM", text: "L2 left · 10:08 AM" },
+            { actor: "Dr. Aparna Iyer (L3)", at: "10:20 AM", text: "Case reviewed." },
+            { actor: "Dr. Aparna Iyer (L3)", at: "10:35 AM", text: "Intervention started." },
+        ],
         sensitive: {
             childProfile:
                 "Cluster of 3 children under 8 years · living beside active construction site.",
@@ -67,8 +112,28 @@ export const L3_ACTIVE_CASES = [
         status: "response_initiated",
         source: "Level 2 · Meera",
         organization: "Nirikshan Demo Child Support",
+        // TODO: BACKEND: replace mock organization contact with assigned NGO record.
+        organizationContact: { name: "Nirikshan Demo Child Support", phone: "+91 90000 00101" },
         childPresent: "Yes",
         note: "Awaiting authorized professional assignment for on-site verification.",
+        // TODO: BACKEND: replace mock responder profiles/timelines with real case participants and event history.
+        l1Responder: { name: "Imran Shaikh", level: "Level 1", verified: true, phone: "+91 90000 00013" },
+        l2Responder: { name: "Meera Kulkarni", level: "Level 2", verified: true, phone: "+91 90000 00021" },
+        stepInfo: {
+            l1: { by: "Imran (L1)", at: "8:20 AM" },
+            l2: { by: "Meera (L2)", at: "8:55 AM" },
+            l3: { by: "Dr. Aparna Iyer (L3)", at: null },
+            resolved: null,
+        },
+        timeline: [
+            { actor: "Imran (L1)", at: "8:12 AM", text: "Arrived near workshop premises." },
+            { actor: "Imran (L1)", at: "8:20 AM", text: "Confirmed situation: child seen working near workshop area." },
+            { actor: "Imran (L1)", at: "8:28 AM", text: "NGO alerted for verification support." },
+            { actor: "Meera (L2)", at: "8:55 AM", text: "Arrived and began coordination with local contact." },
+            { actor: "Meera (L2)", at: "9:10 AM", text: "Situation changed: child moved between shops, observation ongoing." },
+            { actor: "Meera (L2)", at: "9:25 AM", text: "Handover note: Requesting professional verification for on-site assessment." },
+            { actor: "Meera (L2)", at: "9:28 AM", text: "L2 left · 9:28 AM" },
+        ],
         sensitive: {
             childProfile: "Approx. 12 years · working near workshop premises.",
             reporterContext: "Reporter identity redacted (privacy).",
@@ -76,6 +141,85 @@ export const L3_ACTIVE_CASES = [
         },
         flow: ["l1", "l2"],
         current: "l2",
+    },
+    {
+        id: "NRK-2026-1045",
+        area: "Kalyan West, Khadakpada",
+        concern: "Child appears lost near market",
+        priority: "medium",
+        status: "assigned",
+        source: "Level 2 · Meera",
+        organization: "Nirikshan Demo Child Support",
+        // TODO: BACKEND: replace mock organization contact with assigned NGO record.
+        organizationContact: { name: "Nirikshan Demo Child Support", phone: "+91 90000 00102" },
+        childPresent: "Yes",
+        note: "Escalated for professional follow-up and family tracing support.",
+        // TODO: BACKEND: replace mock responder profiles/timelines with real case participants and event history.
+        l1Responder: { name: "Sara Khan", level: "Level 1", verified: true, phone: "+91 90000 00014" },
+        l2Responder: { name: "Meera Kulkarni", level: "Level 2", verified: true, phone: "+91 90000 00021" },
+        stepInfo: {
+            l1: { by: "Sara (L1)", at: "1:12 PM" },
+            l2: { by: "Meera (L2)", at: "1:35 PM" },
+            l3: { by: "Dr. Aparna Iyer (L3)", at: "1:50 PM" },
+            resolved: null,
+        },
+        timeline: [
+            { actor: "Sara (L1)", at: "1:05 PM", text: "Arrived at market area after report." },
+            { actor: "Sara (L1)", at: "1:12 PM", text: "Confirmed situation: child appears lost and unable to locate guardian." },
+            { actor: "Sara (L1)", at: "1:18 PM", text: "NGO alerted for assistance." },
+            { actor: "Meera (L2)", at: "1:35 PM", text: "Arrived and stayed with child near safe spot." },
+            { actor: "Meera (L2)", at: "1:42 PM", text: "Handover note: Child safe for now; needs professional support for tracing." },
+            { actor: "Meera (L2)", at: "1:44 PM", text: "L2 left · 1:44 PM" },
+        ],
+        sensitive: {
+            childProfile: "Approx. 5 years · appears anxious but uninjured.",
+            reporterContext: "Reporter identity redacted (privacy).",
+            evidence: "Observation notes only.",
+        },
+        flow: ["l1", "l2", "l3"],
+        current: "l3",
+    },
+    {
+        id: "NRK-2026-1046",
+        area: "Thane East, Kopri",
+        concern: "Possible neglect concern",
+        priority: "high",
+        status: "intervention",
+        source: "Level 2 · Meera",
+        organization: "Nirikshan Demo Child Support",
+        // TODO: BACKEND: replace mock organization contact with assigned NGO record.
+        organizationContact: { name: "Nirikshan Demo Child Support", phone: "+91 90000 00103" },
+        childPresent: "Yes",
+        note: "Intervention underway with local support team.",
+        // TODO: BACKEND: replace mock responder profiles/timelines with real case participants and event history.
+        l1Responder: { name: "Ritika More", level: "Level 1", verified: true, phone: "+91 90000 00015" },
+        l2Responder: { name: "Meera Kulkarni", level: "Level 2", verified: true, phone: "+91 90000 00021" },
+        l3Reviewed: true,
+        l3InterventionStarted: true,
+        stepInfo: {
+            l1: { by: "Ritika (L1)", at: "3:05 PM" },
+            l2: { by: "Meera (L2)", at: "3:28 PM" },
+            l3: { by: "Dr. Aparna Iyer (L3)", at: "3:50 PM" },
+            resolved: null,
+        },
+        timeline: [
+            { actor: "Ritika (L1)", at: "2:58 PM", text: "Arrived at reported location." },
+            { actor: "Ritika (L1)", at: "3:05 PM", text: "Confirmed situation: possible neglect concern observed." },
+            { actor: "Ritika (L1)", at: "3:10 PM", text: "NGO alerted." },
+            { actor: "Meera (L2)", at: "3:28 PM", text: "Arrived and assessed immediate surroundings." },
+            { actor: "Meera (L2)", at: "3:36 PM", text: "Situation changed: guardian contact reportedly on the way." },
+            { actor: "Meera (L2)", at: "3:42 PM", text: "Handover note: Child present; recommend professional follow-up." },
+            { actor: "Meera (L2)", at: "3:44 PM", text: "L2 left · 3:44 PM" },
+            { actor: "Dr. Aparna Iyer (L3)", at: "3:50 PM", text: "Case reviewed." },
+            { actor: "Dr. Aparna Iyer (L3)", at: "4:05 PM", text: "Intervention started." },
+        ],
+        sensitive: {
+            childProfile: "Approx. 7 years · no visible injuries reported.",
+            reporterContext: "Reporter identity redacted (privacy).",
+            evidence: "Observation notes only.",
+        },
+        flow: ["l1", "l2", "l3"],
+        current: "l3",
     },
 ];
 
@@ -97,6 +241,14 @@ export const L3_CASES = {
             status: "response_initiated",
             priority: "medium",
         },
+        {
+            id: "NRK-2026-1045",
+            concern: "Child appears lost near market",
+            area: "Kalyan West, Khadakpada",
+            date: "14 Aug 2026",
+            status: "assigned",
+            priority: "medium",
+        },
     ],
     active: [
         {
@@ -107,7 +259,16 @@ export const L3_CASES = {
             status: "intervention",
             priority: "high",
         },
+        {
+            id: "NRK-2026-1046",
+            concern: "Possible neglect concern",
+            area: "Thane East, Kopri",
+            date: "14 Aug 2026",
+            status: "intervention",
+            priority: "high",
+        },
     ],
+    reported: [],
     completed: [
         {
             id: "NRK-2026-0908",

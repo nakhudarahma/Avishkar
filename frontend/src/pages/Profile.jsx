@@ -1,3 +1,4 @@
+import ModalPortal from "@/components/ModalPortal";
 import React, { useState } from "react";
 import { Link, useNavigate } from "react-router-dom";
 import { toast } from "sonner";
@@ -344,7 +345,8 @@ export default function Profile() {
 
             {/* Logout Confirmation Modal */}
             {showLogoutConfirm && (
-                <div className="fixed inset-0 z-50 flex items-end sm:items-center justify-center">
+                <ModalPortal>
+                <div className="fixed inset-0 z-[1000] flex items-end sm:items-center justify-center">
                     <div className="absolute inset-0 bg-background/80 backdrop-blur-sm" onClick={() => setShowLogoutConfirm(false)} />
                     <div className="relative bg-card border border-border sm:rounded-2xl rounded-t-2xl w-full sm:max-w-sm p-5 sm:p-6 shadow-2xl space-y-5 sheet-enter sm:mx-4" style={{ paddingBottom: "calc(1.25rem + env(safe-area-inset-bottom))" }}>
                         <div className="flex items-center gap-3">
@@ -360,10 +362,11 @@ export default function Profile() {
                             <button
                                 type="button"
                                 onClick={() => {
+                                    // Clear current user/role from shared state and return to main login.
                                     clearOnboarding();
                                     setShowLogoutConfirm(false);
                                     toast.success("Logged out successfully.");
-                                    setRole("citizen");
+                                    setRole(null);
                                     navigate("/login");
                                 }}
                                 className="flex-1 rounded-full bg-emergency hover:bg-emergency/90 text-white py-2.5 text-xs font-semibold transition-colors active:scale-[0.98]"
@@ -380,11 +383,13 @@ export default function Profile() {
                         </div>
                     </div>
                 </div>
+                </ModalPortal>
             )}
 
             {/* 1. My Information Modal */}
             {activeModal === "info" && (
-                <div className="fixed inset-0 z-50 flex items-end sm:items-center justify-center">
+                <ModalPortal>
+                <div className="fixed inset-0 z-[1000] flex items-end sm:items-center justify-center">
                     <div className="absolute inset-0 bg-background/80 backdrop-blur-sm" onClick={() => setActiveModal(null)} />
                     <div className="relative bg-card border border-border sm:rounded-2xl rounded-t-2xl w-full sm:max-w-lg p-5 sm:p-6 shadow-2xl space-y-5 sheet-enter max-h-[92dvh] overflow-y-auto sm:mx-4" style={{ paddingBottom: "calc(1.25rem + env(safe-area-inset-bottom))" }}>
                         <div className="flex items-center justify-between">
@@ -495,11 +500,13 @@ export default function Profile() {
                         </form>
                     </div>
                 </div>
+                </ModalPortal>
             )}
 
             {/* 2. Privacy Modal */}
             {activeModal === "privacy" && (
-                <div className="fixed inset-0 z-50 flex items-end sm:items-center justify-center">
+                <ModalPortal>
+                <div className="fixed inset-0 z-[1000] flex items-end sm:items-center justify-center">
                     <div className="absolute inset-0 bg-background/80 backdrop-blur-sm" onClick={() => setActiveModal(null)} />
                     <div className="relative bg-card border border-border sm:rounded-2xl rounded-t-2xl w-full sm:max-w-lg p-5 sm:p-6 shadow-2xl space-y-5 sheet-enter max-h-[92dvh] overflow-y-auto sm:mx-4" style={{ paddingBottom: "calc(1.25rem + env(safe-area-inset-bottom))" }}>
                         <div className="flex items-center justify-between">
@@ -633,11 +640,13 @@ export default function Profile() {
                         </div>
                     </div>
                 </div>
+                </ModalPortal>
             )}
 
             {/* 3. Settings Modal */}
             {activeModal === "settings" && (
-                <div className="fixed inset-0 z-50 flex items-end sm:items-center justify-center">
+                <ModalPortal>
+                <div className="fixed inset-0 z-[1000] flex items-end sm:items-center justify-center">
                     <div className="absolute inset-0 bg-background/80 backdrop-blur-sm" onClick={() => setActiveModal(null)} />
                     <div className="relative bg-card border border-border sm:rounded-2xl rounded-t-2xl w-full sm:max-w-lg p-5 sm:p-6 shadow-2xl space-y-5 sheet-enter max-h-[92dvh] overflow-y-auto sm:mx-4" style={{ paddingBottom: "calc(1.25rem + env(safe-area-inset-bottom))" }}>
                         <div className="flex items-center justify-between">
@@ -781,11 +790,13 @@ export default function Profile() {
                         </form>
                     </div>
                 </div>
+                </ModalPortal>
             )}
 
             {/* PCRN Member Info Modal */}
             {activeModal === "pcrn-info" && (
-                <div className="fixed inset-0 z-50 flex items-end sm:items-center justify-center">
+                <ModalPortal>
+                <div className="fixed inset-0 z-[1000] flex items-end sm:items-center justify-center">
                     <div className="absolute inset-0 bg-background/80 backdrop-blur-sm" onClick={() => setActiveModal(null)} />
                     <div className="relative bg-card border border-border sm:rounded-2xl rounded-t-2xl w-full sm:max-w-lg p-5 sm:p-6 shadow-2xl space-y-5 sheet-enter max-h-[92dvh] overflow-y-auto sm:mx-4" style={{ paddingBottom: "calc(1.25rem + env(safe-area-inset-bottom))" }}>
                         <div className="flex items-start justify-between gap-3">
@@ -871,11 +882,13 @@ export default function Profile() {
                         </div>
                     </div>
                 </div>
+                </ModalPortal>
             )}
 
             {/* PCRN Verification Request Modal */}
             {activeModal === "pcrn-verify" && (
-                <div className="fixed inset-0 z-50 flex items-end sm:items-center justify-center">
+                <ModalPortal>
+                <div className="fixed inset-0 z-[1000] flex items-end sm:items-center justify-center">
                     <div className="absolute inset-0 bg-background/80 backdrop-blur-sm" onClick={() => setActiveModal(null)} />
                     <div className="relative bg-card border border-border sm:rounded-2xl rounded-t-2xl w-full sm:max-w-md p-5 sm:p-6 shadow-2xl space-y-5 sheet-enter max-h-[92dvh] overflow-y-auto sm:mx-4" style={{ paddingBottom: "calc(1.25rem + env(safe-area-inset-bottom))" }}>
                         <div className="flex items-start justify-between gap-3">
@@ -942,6 +955,7 @@ export default function Profile() {
                         </div>
                     </div>
                 </div>
+                </ModalPortal>
             )}
         </div>
     );

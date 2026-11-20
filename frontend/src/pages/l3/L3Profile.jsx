@@ -1,6 +1,8 @@
+import ModalPortal from "@/components/ModalPortal";
 import React, { useState } from "react";
 import { Link, useNavigate } from "react-router-dom";
 import { toast } from "sonner";
+import { clearOnboarding } from "@/lib/onboardingStore";
 import {
     Stethoscope,
     ChevronRight,
@@ -193,7 +195,7 @@ export default function L3Profile() {
 
             {/* Logout Confirmation Modal */}
             {showLogoutConfirm && (
-                <div className="fixed inset-0 z-50 bg-background/80 backdrop-blur-sm flex items-center justify-center p-4">
+                <ModalPortal><div className="fixed inset-0 z-[1000] bg-background/80 backdrop-blur-sm flex items-center justify-center p-4">
                     <div className="bg-card border border-border rounded-2xl w-full max-w-sm p-6 shadow-2xl space-y-5 animate-in fade-in zoom-in-95 duration-200">
                         <div className="flex items-center gap-3">
                             <span className="grid place-items-center h-11 w-11 rounded-xl bg-emergency/10 text-emergency shrink-0">
@@ -208,10 +210,13 @@ export default function L3Profile() {
                             <button
                                 type="button"
                                 onClick={() => {
+                                    // Clear current user/role from shared state and return to main login.
+                                    // Level 3 sign-in page must only open when deliberately visited.
+                                    clearOnboarding();
                                     setShowLogoutConfirm(false);
                                     toast.success("Logged out successfully.");
-                                    setRole("citizen");
-                                    navigate("/l3/login");
+                                    setRole(null);
+                                    navigate("/login");
                                 }}
                                 className="flex-1 rounded-full bg-emergency hover:bg-emergency/90 text-white py-2 text-xs font-semibold transition-colors"
                             >
@@ -226,11 +231,11 @@ export default function L3Profile() {
                             </button>
                         </div>
                     </div>
-                </div>
+                </div></ModalPortal>
             )}
 
             {activeModal === "privacy" && (
-                <div className="fixed inset-0 z-50 bg-background/80 backdrop-blur-sm flex items-center justify-center p-4">
+                <ModalPortal><div className="fixed inset-0 z-[1000] bg-background/80 backdrop-blur-sm flex items-center justify-center p-4">
                     <div className="bg-card border border-border rounded-2xl w-full max-w-lg p-6 shadow-xl space-y-5 animate-in fade-in zoom-in-95 duration-200">
                         <div className="flex items-center justify-between">
                             <div className="flex items-center gap-3">
@@ -277,11 +282,11 @@ export default function L3Profile() {
                             </button>
                         </div>
                     </div>
-                </div>
+                </div></ModalPortal>
             )}
 
             {activeModal === "settings" && (
-                <div className="fixed inset-0 z-50 bg-background/80 backdrop-blur-sm flex items-center justify-center p-4">
+                <ModalPortal><div className="fixed inset-0 z-[1000] bg-background/80 backdrop-blur-sm flex items-center justify-center p-4">
                     <div className="bg-card border border-border rounded-2xl w-full max-w-lg p-6 shadow-xl space-y-5 animate-in fade-in zoom-in-95 duration-200">
                         <div className="flex items-center justify-between">
                             <div className="flex items-center gap-3">
@@ -349,7 +354,7 @@ export default function L3Profile() {
                             </div>
                         </form>
                     </div>
-                </div>
+                </div></ModalPortal>
             )}
         </div>
     );

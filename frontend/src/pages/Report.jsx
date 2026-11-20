@@ -1,22 +1,24 @@
 import React, { useEffect, useMemo, useState } from "react";
-import { useNavigate, Link } from "react-router-dom";
+import { useNavigate, Link, useSearchParams } from "react-router-dom";
+import { toast } from "sonner";
 import {
     ArrowLeft,
     ArrowRight,
     MapPin,
     LocateFixed,
-    Users,
     ImagePlus,
     Camera,
     ShieldAlert,
     CheckCircle2,
     Info,
     AlertOctagon,
+    Save,
 } from "lucide-react";
 import { PageHeader } from "@/components/SectionHeader";
 import PrivacyNote from "@/components/PrivacyNote";
 import { OBSERVATIONS } from "@/lib/mockData";
-import { isOnboardingComplete } from "@/lib/onboardingStore";
+import { getOnboardingComplete, isOnboardingDemoSkipped } from "@/lib/onboardingStore";
+import { createDraftId, deleteDraft, getDraft, saveDraft } from "@/lib/draftsStore";
 import { cn } from "@/lib/utils";
 
 const STEPS = [
@@ -24,9 +26,8 @@ const STEPS = [
     { id: 2, label: "Observation" },
     { id: 3, label: "Child" },
     { id: 4, label: "Supporting" },
-    { id: 5, label: "Assistance" },
-    { id: 6, label: "Emergency" },
-    { id: 7, label: "Review" },
+    { id: 5, label: "Emergency" },
+    { id: 6, label: "Review" },
 ];
 
 const AGE_BANDS = ["Under 5", "5–10", "11–14", "15–17", "Unknown"];
@@ -142,34 +143,51 @@ function Success({ caseCode }) {
     );
 }
 
+const EMPTY_FORM = {
+    location: "",
+    area: "",
+    coordsLocked: false,
+    observations: [],
+    otherText: "",
+    ageBand: "",
+    childCount: "",
+    stillPresent: "",
+    canStay: "",
+    notes: "",
+    photoName: "",
+    emergency: "",
+};
+
 export default function Report() {
     const navigate = useNavigate();
-    const onboarded = isOnboardingComplete();
+    const [searchParams, setSearchParams] = useSearchParams();
+    const onboardingComplete = getOnboardingComplete();
+    const demoSkipped = isOnboardingDemoSkipped();
 
-    // Citizens must finish onboarding before submitting a report.
+    // Redirect to onboarding only when onboardingComplete is explicitly false.
+    // Never redirect when undefined or when the user came from the demo account/role switcher.
     useEffect(() => {
-        if (!onboarded) {
+        if (onboardingComplete === false && !demoSkipped) {
             navigate("/onboarding", { replace: true });
         }
-    }, [onboarded, navigate]);
+    }, [onboardingComplete, demoSkipped, navigate]);
 
+    const draftIdParam = searchParams.get("draft");
+    const [draftId, setDraftId] = useState(draftIdParam);
     const [step, setStep] = useState(1);
     const [submitted, setSubmitted] = useState(null);
-    const [form, setForm] = useState({
-        location: "",
-        area: "",
-        coordsLocked: false,
-        observations: [],
-        otherText: "",
-        ageBand: "",
-        childCount: "",
-        stillPresent: "",
-        canStay: "",
-        notes: "",
-        photoName: "",
-        assistance: "",
-        emergency: "",
-    });
+    const [form, setForm] = useState(EMPTY_FORM);
+
+    useEffect(() => {
+        if (!draftIdParam) return;
+        const draft = getDraft(draftIdParam);
+        if (draft) {
+            const loadedStep = typeof draft.step === "number" ? draft.step : 1;
+            setDraftId(draft.id);
+            setStep(Math.min(Math.max(loadedStep, 1), STEPS.length));
+            setForm({ ...EMPTY_FORM, ...(draft.form || {}) });
+        }
+    }, [draftIdParam]);
 
     const set = (patch) => setForm((f) => ({ ...f, ...patch }));
 
@@ -189,10 +207,8 @@ export default function Report() {
             case 4:
                 return true;
             case 5:
-                return !!form.assistance;
-            case 6:
                 return !!form.emergency;
-            case 7:
+            case 6:
                 return true;
             default:
                 return true;
@@ -209,7 +225,18 @@ export default function Report() {
 
     const submit = () => {
         const id = `NRK-2026-${String(1024 + Math.floor(Math.random() * 500)).padStart(4, "0")}`;
+        if (draftId) deleteDraft(draftId);
         setSubmitted(id);
+    };
+
+    const handleSaveDraft = () => {
+        const id = draftId || createDraftId();
+        saveDraft({ id, step, form });
+        if (!draftId) {
+            setDraftId(id);
+            setSearchParams({ draft: id }, { replace: true });
+        }
+        toast.success("Draft saved");
     };
 
     const toggleObservation = (id) => {
@@ -220,7 +247,7 @@ export default function Report() {
         });
     };
 
-    if (!onboarded) {
+    if (onboardingComplete === false && !demoSkipped) {
         return null;
     }
 
@@ -486,47 +513,6 @@ export default function Report() {
 
             {step === 5 && (
                 <StepCard
-                    title="Would you like nearby community assistance?"
-                    description="Community assistance can help provide observation and support until appropriate professionals arrive."
-                >
-                    <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
-                        <Choice
-                            selected={form.assistance === "yes"}
-                            onClick={() => set({ assistance: "yes" })}
-                            testId="assistance-yes"
-                        >
-                            <div className="flex items-center gap-2 font-medium">
-                                <Users className="h-4 w-4" />
-                                Request community assistance
-                            </div>
-                            <p className="text-xs text-muted mt-1 leading-relaxed">
-                                A vetted community responder nearby will be
-                                notified.
-                            </p>
-                        </Choice>
-                        <Choice
-                            selected={form.assistance === "no"}
-                            onClick={() => set({ assistance: "no" })}
-                            testId="assistance-no"
-                        >
-                            <div className="flex items-center gap-2 font-medium">
-                                No assistance required
-                            </div>
-                            <p className="text-xs text-muted mt-1 leading-relaxed">
-                                You are still filing a report. Trained
-                                responders will follow up as needed.
-                            </p>
-                        </Choice>
-                    </div>
-                    <PrivacyNote>
-                        You decide whether community assistance is needed —
-                        Nirikshan does not request it automatically.
-                    </PrivacyNote>
-                </StepCard>
-            )}
-
-            {step === 6 && (
-                <StepCard
                     title="Is there immediate physical or medical danger?"
                     description="This is not the same as urgency. Choose Yes only if there is imminent risk."
                 >
@@ -587,7 +573,7 @@ export default function Report() {
                 </StepCard>
             )}
 
-            {step === 7 && (
+            {step === 6 && (
                 <StepCard
                     title="Review your report"
                     description="Take a moment to verify the details before submitting."
@@ -617,11 +603,6 @@ export default function Report() {
                             {form.photoName ? "Photo attached" : "No photo"}
                             {form.notes ? " · Notes added" : ""}
                         </SummaryRow>
-                        <SummaryRow label="Community assistance">
-                            {form.assistance === "yes"
-                                ? "Requested"
-                                : "Not requested"}
-                        </SummaryRow>
                         <SummaryRow label="Emergency">
                             {form.emergency === "yes"
                                 ? "Immediate danger reported"
@@ -647,31 +628,41 @@ export default function Report() {
                     <ArrowLeft className="h-4 w-4" />
                     Back
                 </button>
-                {step < STEPS.length ? (
+                <div className="flex items-center gap-2">
                     <button
                         type="button"
-                        onClick={next}
-                        disabled={!canProceed}
-                        data-testid="report-next-btn"
-                        className={cn(
-                            "inline-flex items-center gap-2 rounded-full px-5 py-2.5 text-sm font-medium transition-all active:scale-[0.97]",
-                            canProceed
-                                ? "bg-primary hover:bg-primary-hover text-primary-foreground"
-                                : "bg-muted text-muted-foreground cursor-not-allowed"
-                        )}
+                        onClick={handleSaveDraft}
+                        data-testid="report-save-draft-btn"
+                        className="inline-flex items-center gap-2 rounded-full border border-border bg-card hover:bg-accent text-foreground px-4 py-2.5 text-sm font-medium transition-all active:scale-[0.97]"
                     >
-                        Continue <ArrowRight className="h-4 w-4" />
+                        <Save className="h-4 w-4" /> Save draft
                     </button>
-                ) : (
-                    <button
-                        type="button"
-                        onClick={submit}
-                        data-testid="report-submit-btn"
-                        className="inline-flex items-center gap-2 rounded-full bg-primary hover:bg-primary-hover text-primary-foreground px-6 py-2.5 text-sm font-medium active:scale-[0.97] transition-all"
-                    >
-                        Submit Report <ArrowRight className="h-4 w-4" />
-                    </button>
-                )}
+                    {step < STEPS.length ? (
+                        <button
+                            type="button"
+                            onClick={next}
+                            disabled={!canProceed}
+                            data-testid="report-next-btn"
+                            className={cn(
+                                "inline-flex items-center gap-2 rounded-full px-5 py-2.5 text-sm font-medium transition-all active:scale-[0.97]",
+                                canProceed
+                                    ? "bg-primary hover:bg-primary-hover text-primary-foreground"
+                                    : "bg-muted text-muted-foreground cursor-not-allowed"
+                            )}
+                        >
+                            Continue <ArrowRight className="h-4 w-4" />
+                        </button>
+                    ) : (
+                        <button
+                            type="button"
+                            onClick={submit}
+                            data-testid="report-submit-btn"
+                            className="inline-flex items-center gap-2 rounded-full bg-primary hover:bg-primary-hover text-primary-foreground px-6 py-2.5 text-sm font-medium active:scale-[0.97] transition-all"
+                        >
+                            Submit report <ArrowRight className="h-4 w-4" />
+                        </button>
+                    )}
+                </div>
             </div>
 
             <div className="flex items-center gap-2 text-xs text-muted">

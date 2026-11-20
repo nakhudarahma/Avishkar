@@ -1,25 +1,29 @@
-import React, { useState } from "react";
+import ModalPortal from "@/components/ModalPortal";
+import React, { useCallback, useEffect, useMemo, useState } from "react";
 import { toast } from "sonner";
 import {
     Activity,
     ArrowRight,
-    Building2,
     CheckCircle2,
     Circle,
     PhoneCall,
-    ShieldAlert,
     Loader2,
-    Users,
-    Radar,
     AlertOctagon,
     XCircle,
-    Inbox,
+    BadgeCheck,
+    Copy,
+    Clock,
+    AlertTriangle,
+    ChevronDown,
+    ChevronRight,
 } from "lucide-react";
 import { PageHeader, SectionHeader } from "@/components/SectionHeader";
 import { ToneBadge } from "@/components/StatusBadge";
 import PrivacyNote from "@/components/PrivacyNote";
 import EmptyState from "@/components/EmptyState";
-import { L2_ACTIVE_CASES, L2_REQUESTS, L2_USER } from "@/lib/roleData";
+import { L2_REQUESTS, L2_USER } from "@/lib/roleData";
+import { scheduleMockAssignment } from "@/lib/mockAssignmentStore";
+import { getL2ActiveCases, getL2ResolvedCases, patchL2Case, addL2Case, removeL2Case } from "@/lib/l2ActiveCasesStore";
 import { cn } from "@/lib/utils";
 
 const PRIORITY_TONE = {
@@ -30,10 +34,34 @@ const PRIORITY_TONE = {
 };
 
 const FLOW = [
-    { key: "l1", label: "Level 1" },
-    { key: "l2", label: "Level 2" },
-    { key: "l3", label: "Level 3 Professional" },
+    { key: "accepted", label: "Accepted" },
+    { key: "on_scene", label: "On Scene" },
+    { key: "ngo_alerted", label: "NGO Alerted" },
+    { key: "assigned", label: "Level 3" },
+    { key: "outcome_confirmed", label: "Outcome Confirmed" },
 ];
+
+const PRIORITY_RANK = { urgent: 0, high: 1, medium: 2, low: 3 };
+
+function formatWaiting(minutes) {
+    const m = Number.isFinite(minutes) ? Math.max(0, minutes) : 0;
+    if (m >= 60) {
+        const h = Math.floor(m / 60);
+        const rem = m % 60;
+        return rem ? `Waiting ${h}h ${rem}m` : `Waiting ${h}h`;
+    }
+    return `Waiting ${m}m`;
+}
+
+function sortCases(list) {
+    // TODO: BACKEND: sort server-side by priority then longest waiting.
+    return [...list].sort((a, b) => {
+        const pa = PRIORITY_RANK[a.priority] ?? 9;
+        const pb = PRIORITY_RANK[b.priority] ?? 9;
+        if (pa !== pb) return pa - pb;
+        return (b.waitingMinutes || 0) - (a.waitingMinutes || 0);
+    });
+}
 
 function FlowIcon({ state }) {
     if (state === "complete")
@@ -44,14 +72,40 @@ function FlowIcon({ state }) {
         );
     if (state === "current")
         return (
-            <span className="grid place-items-center h-7 w-7 rounded-full bg-soft-teal text-primary border border-primary/30">
+            <span className="grid place-items-center h-7 w-7 rounded-full bg-primary/10 text-primary border border-primary/30">
                 <Loader2 className="h-3.5 w-3.5 animate-spin" />
             </span>
         );
     return (
-        <span className="grid place-items-center h-7 w-7 rounded-full bg-accent text-muted border border-border">
+        <span className="grid place-items-center h-7 w-7 rounded-full bg-muted/30 text-muted border border-border">
             <Circle className="h-2.5 w-2.5" />
         </span>
+    );
+}
+
+function ActionBtn({ children, onClick, testId, variant = "default" }) {
+    const isLocked = variant === "locked";
+    const isCompleted = variant === "completed";
+    const disabled = isLocked || isCompleted;
+    return (
+        <button
+            type="button"
+            data-testid={testId}
+            disabled={disabled}
+            aria-disabled={disabled || undefined}
+            onClick={onClick}
+            className={cn(
+                "rounded-lg border px-3 py-2 text-xs font-medium transition-colors inline-flex items-center justify-center gap-1.5",
+                isCompleted && "action-completed cursor-not-allowed",
+                isLocked &&
+                    "border-border bg-background text-muted opacity-50 cursor-not-allowed",
+                !disabled &&
+                    "border-border bg-background text-foreground hover:bg-muted/50"
+            )}
+        >
+            {isCompleted && <CheckCircle2 className="h-3.5 w-3.5" />}
+            {children}
+        </button>
     );
 }
 
@@ -122,8 +176,170 @@ function IncomingRequestCard({ request, onAccept, onDecline }) {
     );
 }
 
-function CaseRow({ item, onProfessional, onComplete }) {
-    const currentIndex = FLOW.findIndex((f) => f.key === item.current);
+function CaseRow({ item, onUpdate, onComplete, onCancel }) {
+    const [confirmOpen, setConfirmOpen] = useState(false);
+    const [situationOpen, setSituationOpen] = useState(false);
+    const [contactOpen, setContactOpen] = useState(false);
+    const [completeOpen, setCompleteOpen] = useState(false);
+    const [confirmChoice, setConfirmChoice] = useState(null);
+    const [confirmNote, setConfirmNote] = useState("");
+    const [situationNote, setSituationNote] = useState("");
+    const [outcomeNote, setOutcomeNote] = useState("");
+
+    // TODO: BACKEND: derive case state and permissions from server.
+    const status = item.status || "accepted"; // single status variable per case
+    const ngoAlerted = status === "ngo_alerted" || status === "assigned" || status === "outcome_confirmed" || !!item.ngoAlertedByL1;
+    const ngoAlertedByL1 = !!item.ngoAlertedByL1;
+    const l2Confirmed = !!item.l2Confirmed;
+    const outcomeConfirmed = status === "outcome_confirmed";
+    const assignedProfessional = item.assignedProfessional || null;
+
+    const currentIndex = Math.max(0, FLOW.findIndex((f) => f.key === status));
+
+    const arrivedDone = status !== "accepted";
+    const confirmDone = l2Confirmed || status === "ngo_alerted" || status === "assigned" || status === "outcome_confirmed";
+
+    const l1Responder = item.l1Responder || null;
+    const waitingLabel = formatWaiting(item.waitingMinutes);
+    const needsAttention = (item.lastActivityMinutesAgo ?? 0) > 30;
+    const l1Events = (item.timeline || []).filter((e) => e.source === "l1" || (!e.source && e.actor && e.actor.includes("L1")));
+
+    const stepMeta = (key) => {
+        // TODO: BACKEND: return actor/time per step from server event history.
+        const info = (item.stepInfo && item.stepInfo[key]) || null;
+        if (key === "accepted") {
+            const base = info?.by || info?.at ? `${info.by || ""}${info.by && info.at ? " · " : ""}${info.at || ""}`.trim() : null;
+            const left = info?.leftAt ? `L2 left · ${info.leftAt}` : null;
+            if (base && left) return `${base}\n${left}`;
+            return base || left;
+        }
+        if (key === "assigned") {
+            if (info?.by || info?.at) return `${info.by || "Level 3"}${info.at ? ` · ${info.at}` : ""}`;
+            return assignedProfessional ? assignedProfessional.name : "Waiting for professional";
+        }
+        if (info?.by || info?.at) return `${info.by || ""}${info.by && info.at ? " · " : ""}${info.at || ""}`.trim();
+        return null;
+    };
+
+    useEffect(() => {
+        if (status !== "ngo_alerted" || assignedProfessional) return;
+        // TODO: BACKEND: replace mock timer with real assignment event/API poll.
+        return scheduleMockAssignment((professional) => {
+            onUpdate(item.id, {
+                status: "assigned",
+                assignedProfessional: professional,
+            });
+            toast.success("A professional has been assigned.");
+        });
+    }, [status, assignedProfessional, item.id, onUpdate]);
+
+    const markArrived = () => {
+        // TODO: BACKEND: POST /l2/cases/:id/status { status: "on_scene" }
+        onUpdate(item.id, { status: "on_scene" });
+        toast.success("Marked as arrived.");
+    };
+
+    const submitConfirm = () => {
+        if (confirmChoice === "yes") {
+            const ngoAlreadyAlerted = ngoAlertedByL1 || (ngoAlerted && status !== "on_scene") || (ngoAlertedByL1 && status === "on_scene");
+            if (ngoAlreadyAlerted) {
+                // TODO: BACKEND: POST /l2/cases/:id/l2-confirmation (log only, no NGO alert)
+                onUpdate(item.id, {
+                    l2Confirmed: true,
+                    timeline: [
+                        ...(item.timeline || []),
+                        { text: `Level 2 confirmation logged${confirmNote.trim() ? `: ${confirmNote.trim()}` : ""}`, at: "Just now" },
+                    ],
+                });
+                toast.success("Confirmation logged.");
+            } else {
+                // TODO: BACKEND: POST /l2/cases/:id/confirm-situation { childPresent: "yes", note: confirmNote }
+                // TODO: BACKEND: alert NGO / start professional assignment
+                onUpdate(item.id, {
+                    status: "ngo_alerted",
+                    l2Confirmed: true,
+                    ngoAlertedByL2: true,
+                });
+                toast.success("NGO notified.");
+            }
+            setConfirmOpen(false);
+        } else if (confirmChoice === "no") {
+            if (!confirmNote.trim()) return;
+            // TODO: BACKEND: POST /l2/cases/:id/situation-update { childPresent: "no", note: confirmNote }
+            // TODO: BACKEND: append to case timeline/log (case remains open, no NGO alert)
+            onUpdate(item.id, {
+                timeline: [
+                    ...(item.timeline || []),
+                    { text: `Child not found: ${confirmNote.trim()}`, at: "Just now" },
+                ],
+            });
+            toast.success("Update submitted.");
+            setConfirmOpen(false);
+        }
+        setConfirmChoice(null);
+        setConfirmNote("");
+    };
+
+    const submitSituationChanged = () => {
+        if (!situationNote.trim()) return;
+        // TODO: BACKEND: POST /l2/cases/:id/timeline { note: situationNote }
+        onUpdate(item.id, {
+            timeline: [
+                ...(item.timeline || []),
+                { text: `Situation changed: ${situationNote.trim()}`, at: "Just now" },
+            ],
+        });
+        toast.success("Update sent.");
+        setSituationOpen(false);
+        setSituationNote("");
+    };
+
+    const copyPhone = async (phone) => {
+        if (!phone) return;
+        // TODO: BACKEND: phone number should come from assigned professional record.
+        try {
+            await navigator.clipboard.writeText(phone);
+            toast.success("Number copied.");
+        } catch {
+            toast.error("Could not copy number.");
+        }
+    };
+
+    const submitComplete = () => {
+        if (!outcomeNote.trim()) return;
+        const now = new Date().toLocaleTimeString([], { hour: "numeric", minute: "2-digit" });
+        const handoverNote = outcomeNote.trim();
+        const l2Name = L2_USER?.name || "Level 2 responder";
+        const timeline = [
+            ...(item.timeline || []),
+            { text: `${l2Name} (L2) completed their assistance · ${now} — ${handoverNote}`, at: now, actor: `${l2Name} (L2)` },
+        ];
+        const stepInfo = {
+            ...(item.stepInfo || {}),
+            on_scene: item.stepInfo?.on_scene || { by: `${l2Name} (L2)`, at: now },
+            accepted: {
+                ...(item.stepInfo?.accepted || {}),
+                leftAt: now,
+            },
+        };
+        const patch = {
+            // TODO: BACKEND: only the Level 3 professional / NGO can resolve the case.
+            l2AssistanceCompleted: true,
+            l2CompletedBy: l2Name,
+            l2CompletedAt: now,
+            l2HandoverNote: handoverNote,
+            timeline,
+            stepInfo,
+            ...(ngoAlerted ? {} : { needsAttention: true, needsReassignment: true }),
+        };
+        // TODO: BACKEND: POST /l2/cases/:id/l2-complete-assistance { handoverNote, ngoAlerted }
+        onComplete(item, patch);
+        toast.success("You've left this case. It remains open with the NGO.");
+        setCompleteOpen(false);
+        setOutcomeNote("");
+    };
+
+    const ngoAlertedForModal = ngoAlertedByL1 || (ngoAlerted && status !== "on_scene") || (ngoAlertedByL1);
 
     return (
         <div
@@ -134,11 +350,6 @@ function CaseRow({ item, onProfessional, onComplete }) {
                 <div>
                     <div className="text-[11px] uppercase tracking-wider text-muted font-semibold flex items-center gap-1.5">
                         Case {item.id} · Authorized access
-                        {item.emergency && (
-                            <span className="text-emergency font-bold">
-                                · 🚨 Emergency
-                            </span>
-                        )}
                     </div>
                     <h3 className="font-display text-lg font-semibold text-foreground mt-1">
                         {item.concern}
@@ -149,8 +360,32 @@ function CaseRow({ item, onProfessional, onComplete }) {
                             {item.organization}
                         </span>
                     </div>
+                    {l1Responder && (
+                        <div className="mt-2 flex flex-wrap items-center gap-x-3 gap-y-1 text-xs text-secondary">
+                            <span>
+                                Level 1 responder:{" "}
+                                <span className="font-medium text-foreground">{l1Responder.name}</span>
+                            </span>
+                            <a
+                                href={`tel:${String(l1Responder.phone || "").replace(/\s/g, "")}`}
+                                className="inline-flex items-center gap-1 text-primary hover:underline font-medium"
+                            >
+                                <PhoneCall className="h-3 w-3" /> {l1Responder.phone} (Call)
+                            </a>
+                        </div>
+                    )}
                 </div>
                 <div className="flex flex-col items-end gap-2">
+                    <div className="flex flex-wrap justify-end gap-1.5">
+                        <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-full border border-border bg-muted/30 text-[11px] text-secondary">
+                            <Clock className="h-3 w-3" /> {waitingLabel}
+                        </span>
+                        {needsAttention && (
+                            <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-full border border-amber-500/30 bg-amber-500/10 text-[11px] font-medium text-amber-700">
+                                <AlertTriangle className="h-3 w-3" /> Needs attention
+                            </span>
+                        )}
+                    </div>
                     <ToneBadge tone={PRIORITY_TONE[item.priority]}>
                         {item.priority}
                     </ToneBadge>
@@ -160,122 +395,579 @@ function CaseRow({ item, onProfessional, onComplete }) {
                 </div>
             </div>
 
-            {/* Level flow */}
-            <ol className="flex flex-wrap items-center gap-2">
+            {/* Status flow */}
+            <ol className="flex flex-wrap items-start gap-x-2 gap-y-3">
                 {FLOW.map((step, i) => {
                     const state =
                         i < currentIndex
                             ? "complete"
                             : i === currentIndex
-                              ? "current"
+                              ? status === "outcome_confirmed"
+                                  ? "complete"
+                                  : "current"
                               : "pending";
+                    const meta = stepMeta(step.key);
                     return (
-                        <li key={step.key} className="flex items-center gap-2">
+                        <li key={step.key} className="flex items-start gap-2">
                             <FlowIcon state={state} />
-                            <span
-                                className={cn(
-                                    "text-xs",
-                                    state === "current"
-                                        ? "text-primary font-medium"
-                                        : state === "complete"
-                                          ? "text-foreground"
-                                          : "text-muted"
+                            <div className="min-w-0">
+                                <div
+                                    className={cn(
+                                        "text-xs",
+                                        state === "current"
+                                            ? "text-primary font-medium"
+                                            : state === "complete"
+                                              ? "text-foreground"
+                                              : "text-muted"
+                                    )}
+                                >
+                                    {step.label}
+                                </div>
+                                {meta && (
+                                    <div className="text-[11px] text-muted leading-snug mt-0.5 whitespace-pre-line">
+                                        {meta}
+                                    </div>
                                 )}
-                            >
-                                {step.label}
-                            </span>
+                            </div>
                             {i < FLOW.length - 1 && (
-                                <ArrowRight className="h-3 w-3 text-muted" />
+                                <ArrowRight className="h-3 w-3 text-muted mt-2" />
                             )}
                         </li>
                     );
                 })}
             </ol>
 
-            {/* Case note */}
-            <div className="rounded-xl border border-border bg-background p-4 text-sm text-secondary">
-                {item.note}
+            <div className="rounded-xl border border-border bg-background p-4 space-y-2">
+                <div className="text-[11px] uppercase tracking-wider text-muted font-semibold">
+                    Level 1 updates
+                </div>
+                {l1Events.length ? (
+                    <ol className="space-y-2">
+                        {l1Events.map((e, idx) => (
+                            <li key={idx} className="text-xs text-secondary flex gap-2">
+                                <span className="shrink-0 text-muted tabular-nums">{e.at || "—"}</span>
+                                <span>
+                                    <span className="font-medium text-foreground">{e.actor || "Level 1"}</span>
+                                    {" · "}
+                                    {e.text}
+                                </span>
+                            </li>
+                        ))}
+                    </ol>
+                ) : (
+                    <p className="text-xs text-muted">No Level 1 updates yet.</p>
+                )}
             </div>
 
             {/* Actions */}
-            <div className="grid grid-cols-2 md:grid-cols-4 gap-2">
+            <div className="grid grid-cols-2 gap-2">
                 <ActionBtn
-                    onClick={() =>
-                        toast.success("Update Situation logged.")
-                    }
-                    testId={`l2-update-${item.id}`}
-                    icon={Radar}
+                    variant={arrivedDone ? "completed" : "default"}
+                    onClick={markArrived}
+                    testId={`l2-arrived-${item.id}`}
                 >
-                    Update situation
+                    I've arrived
                 </ActionBtn>
                 <ActionBtn
-                    onClick={() =>
-                        toast.success("Confirmed: child is still present.")
-                    }
-                    testId={`l2-present-${item.id}`}
-                    icon={Users}
+                    variant={confirmDone ? "completed" : arrivedDone ? "default" : "locked"}
+                    onClick={() => {
+                        setConfirmChoice(null);
+                        setConfirmNote("");
+                        setConfirmOpen(true);
+                    }}
+                    testId={`l2-confirm-${item.id}`}
                 >
-                    Confirm child present
+                    Confirm situation
                 </ActionBtn>
                 <ActionBtn
-                    onClick={() =>
-                        toast.info(
-                            `Requesting Level 3 professional for ${item.id}…`
-                        ) & onProfessional(item)
-                    }
-                    testId={`l2-professional-${item.id}`}
-                    icon={ShieldAlert}
+                    variant={arrivedDone ? "default" : "locked"}
+                    onClick={() => {
+                        setSituationNote("");
+                        setSituationOpen(true);
+                    }}
+                    testId={`l2-situation-changed-${item.id}`}
                 >
-                    Request professional
+                    Situation changed
                 </ActionBtn>
                 <ActionBtn
-                    onClick={() =>
-                        toast.info(`Coordinator (${item.organization}) will call your app.`)
-                    }
-                    testId={`l2-call-${item.id}`}
-                    icon={PhoneCall}
+                    variant="default"
+                    onClick={() => setContactOpen(true)}
+                    testId={`l2-contact-${item.id}`}
                 >
                     Contact organization
                 </ActionBtn>
             </div>
 
-            {/* Complete */}
-            <div className="border-t border-border pt-4 flex items-center justify-between gap-3">
-                <div className="flex items-center gap-2 text-xs text-muted">
-                    <Building2 className="h-3.5 w-3.5" />
-                    Assistance closes only after the professional confirms outcome.
+            {/* Cancel / Complete */}
+            <div className="border-t border-border pt-4 flex flex-col sm:flex-row items-start sm:items-center justify-between gap-3">
+                <span className="text-xs text-muted">
+                    Cancelling reissues the request to nearby responders.
+                </span>
+                <div className="flex items-center gap-3 self-end sm:self-auto">
+                    <button
+                        type="button"
+                        data-testid={`l2-cancel-assist-${item.id}`}
+                        onClick={() => onCancel(item)}
+                        disabled={arrivedDone}
+                        aria-disabled={arrivedDone || undefined}
+                        className={cn(
+                            "inline-flex items-center gap-1.5 text-sm font-medium transition-colors",
+                            arrivedDone
+                                ? "text-emergency/50 opacity-50 cursor-not-allowed"
+                                : "text-emergency hover:text-emergency/80"
+                        )}
+                    >
+                        <XCircle className="h-4 w-4" /> Cancel assistance
+                    </button>
+                    <button
+                        type="button"
+                        data-testid={`l2-complete-${item.id}`}
+                        onClick={() => setCompleteOpen(true)}
+                        disabled={!arrivedDone}
+                        aria-disabled={!arrivedDone || undefined}
+                        className={cn(
+                            "inline-flex items-center gap-1.5 rounded-full px-3 py-1.5 text-xs font-medium transition-colors",
+                            arrivedDone
+                                ? "bg-verified/10 text-verified hover:bg-verified/15 border border-verified/30"
+                                : "border border-border bg-background text-muted opacity-50 cursor-not-allowed"
+                        )}
+                    >
+                        <CheckCircle2 className="h-4 w-4" /> Complete my assistance
+                    </button>
                 </div>
-                <button
-                    type="button"
-                    data-testid={`l2-complete-${item.id}`}
-                    onClick={() => onComplete(item)}
-                    className="inline-flex items-center gap-1.5 rounded-full bg-verified/10 text-verified hover:bg-verified/15 px-3 py-1.5 text-xs font-medium"
-                >
-                    <CheckCircle2 className="h-4 w-4" /> Mark assistance complete
-                </button>
             </div>
+
+            {/* Confirm situation modal */}
+            {confirmOpen && (
+                <ModalPortal><div className="fixed inset-0 z-[1000] bg-background/80 backdrop-blur-sm flex items-center justify-center p-4">
+                    <div className="bg-card border border-border rounded-2xl w-full max-w-md p-6 shadow-xl space-y-4">
+                        <h3 className="font-display text-lg font-semibold text-foreground">
+                            Confirm situation
+                        </h3>
+                        {ngoAlertedForModal && (
+                            <div className="text-xs text-secondary rounded-lg border border-border bg-background px-3 py-2">
+                                NGO already alerted by Level 1.
+                            </div>
+                        )}
+                        <div>
+                            <div className="text-xs font-medium text-secondary mb-2">
+                                Child present?
+                            </div>
+                            <div className="grid grid-cols-2 gap-2">
+                                <button
+                                    type="button"
+                                    onClick={() => setConfirmChoice("yes")}
+                                    className={cn(
+                                        "rounded-lg border px-3 py-2 text-sm font-medium transition-colors",
+                                        confirmChoice === "yes"
+                                            ? "border-primary bg-soft-teal text-primary"
+                                            : "border-border bg-background text-foreground hover:bg-accent"
+                                    )}
+                                >
+                                    Yes
+                                </button>
+                                <button
+                                    type="button"
+                                    onClick={() => setConfirmChoice("no")}
+                                    className={cn(
+                                        "rounded-lg border px-3 py-2 text-sm font-medium transition-colors",
+                                        confirmChoice === "no"
+                                            ? "border-primary bg-soft-teal text-primary"
+                                            : "border-border bg-background text-foreground hover:bg-accent"
+                                    )}
+                                >
+                                    No
+                                </button>
+                            </div>
+                        </div>
+                        <label className="block">
+                            <span className="text-xs font-medium text-secondary">
+                                {confirmChoice === "no" ? "Note (required)" : "Note (optional)"}
+                            </span>
+                            <textarea
+                                value={confirmNote}
+                                onChange={(e) => setConfirmNote(e.target.value)}
+                                rows={3}
+                                className="mt-1.5 w-full rounded-xl border border-border bg-background px-3 py-2.5 text-sm focus:outline-none focus:ring-2 focus:ring-primary/40 resize-none"
+                                placeholder={confirmChoice === "no" ? "Add a short note (required)" : "Add a short note (optional)"}
+                            />
+                        </label>
+                        <div className="flex flex-col sm:flex-row gap-2 pt-1">
+                            <button
+                                type="button"
+                                onClick={submitConfirm}
+                                disabled={
+                                    !confirmChoice ||
+                                    (confirmChoice === "no" && !confirmNote.trim())
+                                }
+                                className={cn(
+                                    "flex-1 inline-flex items-center justify-center gap-2 rounded-full px-4 py-2.5 text-sm font-medium transition-colors",
+                                    !confirmChoice || (confirmChoice === "no" && !confirmNote.trim())
+                                        ? "bg-muted text-muted-foreground cursor-not-allowed"
+                                        : "bg-primary hover:bg-primary-hover text-primary-foreground"
+                                )}
+                            >
+                                {confirmChoice === "no"
+                                    ? "Submit update"
+                                    : ngoAlertedForModal
+                                      ? "Confirm"
+                                      : "Notify NGO"}
+                            </button>
+                            <button
+                                type="button"
+                                onClick={() => setConfirmOpen(false)}
+                                className="flex-1 inline-flex items-center justify-center rounded-full border border-border bg-card hover:bg-accent text-foreground px-4 py-2.5 text-sm font-medium"
+                            >
+                                Cancel
+                            </button>
+                        </div>
+                    </div>
+                </div></ModalPortal>
+            )}
+
+            {/* Situation changed modal */}
+            {situationOpen && (
+                <ModalPortal><div className="fixed inset-0 z-[1000] bg-background/80 backdrop-blur-sm flex items-center justify-center p-4">
+                    <div className="bg-card border border-border rounded-2xl w-full max-w-md p-6 shadow-xl space-y-4">
+                        <h3 className="font-display text-lg font-semibold text-foreground">
+                            Situation changed
+                        </h3>
+                        <label className="block">
+                            <span className="text-xs font-medium text-secondary">
+                                What has changed?
+                            </span>
+                            <textarea
+                                value={situationNote}
+                                onChange={(e) => setSituationNote(e.target.value)}
+                                rows={4}
+                                className="mt-1.5 w-full rounded-xl border border-border bg-background px-3 py-2.5 text-sm focus:outline-none focus:ring-2 focus:ring-primary/40 resize-none"
+                                placeholder="What has changed? (required)"
+                            />
+                        </label>
+                        <div className="flex flex-col sm:flex-row gap-2 pt-1">
+                            <button
+                                type="button"
+                                onClick={submitSituationChanged}
+                                disabled={!situationNote.trim()}
+                                className={cn(
+                                    "flex-1 inline-flex items-center justify-center gap-2 rounded-full px-4 py-2.5 text-sm font-medium transition-colors",
+                                    situationNote.trim()
+                                        ? "bg-primary hover:bg-primary-hover text-primary-foreground"
+                                        : "bg-muted text-muted-foreground cursor-not-allowed"
+                                )}
+                            >
+                                Send update
+                            </button>
+                            <button
+                                type="button"
+                                onClick={() => setSituationOpen(false)}
+                                className="flex-1 inline-flex items-center justify-center rounded-full border border-border bg-card hover:bg-accent text-foreground px-4 py-2.5 text-sm font-medium"
+                            >
+                                Cancel
+                            </button>
+                        </div>
+                    </div>
+                </div></ModalPortal>
+            )}
+
+            {/* Contact organization modal */}
+            {contactOpen && (
+                <ModalPortal><div className="fixed inset-0 z-[1000] bg-background/80 backdrop-blur-sm flex items-center justify-center p-4">
+                    <div className="bg-card border border-border rounded-2xl w-full max-w-md p-6 shadow-xl space-y-4">
+                        <div className="flex items-center justify-between gap-3">
+                            <h3 className="font-display text-lg font-semibold text-foreground">
+                                Contact organization
+                            </h3>
+                            <button
+                                type="button"
+                                onClick={() => setContactOpen(false)}
+                                className="grid place-items-center h-8 w-8 rounded-full hover:bg-accent text-muted"
+                                aria-label="Close"
+                            >
+                                <XCircle className="h-4 w-4" />
+                            </button>
+                        </div>
+
+                        {assignedProfessional ? (
+                            <div className="rounded-xl border border-border bg-background p-4 space-y-4">
+                                <div className="flex items-center gap-3">
+                                    <span className="grid place-items-center h-12 w-12 rounded-full bg-soft-teal text-primary font-semibold shrink-0">
+                                        {assignedProfessional.initials}
+                                    </span>
+                                    <div className="min-w-0 flex-1">
+                                        <div className="text-sm font-semibold text-foreground">
+                                            {assignedProfessional.name}
+                                        </div>
+                                        <div className="text-xs text-secondary">
+                                            {assignedProfessional.role}
+                                        </div>
+                                        <div className="text-xs text-muted">
+                                            {assignedProfessional.organization}
+                                        </div>
+                                    </div>
+                                    <ToneBadge tone="verified">
+                                        <BadgeCheck className="h-3 w-3" /> Verified
+                                    </ToneBadge>
+                                </div>
+                                <div className="rounded-lg border border-border bg-card px-3 py-2 text-sm text-foreground">
+                                    {assignedProfessional.phone}
+                                </div>
+                                <div className="flex flex-col sm:flex-row gap-2">
+                                    <a
+                                        href={`tel:${assignedProfessional.phone.replace(/\s/g, "")}`}
+                                        className="flex-1 inline-flex items-center justify-center gap-2 rounded-full bg-primary hover:bg-primary-hover text-primary-foreground px-4 py-2.5 text-sm font-medium"
+                                    >
+                                        <PhoneCall className="h-4 w-4" /> Call now
+                                    </a>
+                                    <button
+                                        type="button"
+                                        onClick={() => copyPhone(assignedProfessional.phone)}
+                                        className="flex-1 inline-flex items-center justify-center gap-2 rounded-full border border-border bg-card hover:bg-accent text-foreground px-4 py-2.5 text-sm font-medium"
+                                    >
+                                        <Copy className="h-4 w-4" /> Copy number
+                                    </button>
+                                </div>
+                            </div>
+                        ) : ngoAlerted ? (
+                            <p className="text-sm text-secondary leading-relaxed">
+                                No professional assigned yet.
+                            </p>
+                        ) : (
+                            <p className="text-sm text-secondary leading-relaxed">
+                                The NGO hasn't been alerted yet.
+                            </p>
+                        )}
+
+                        <button
+                            type="button"
+                            onClick={() => setContactOpen(false)}
+                            className="w-full inline-flex items-center justify-center rounded-full border border-border bg-card hover:bg-accent text-foreground px-4 py-2.5 text-sm font-medium"
+                        >
+                            Close
+                        </button>
+                    </div>
+                </div></ModalPortal>
+            )}
+
+            {/* Complete assistance modal */}
+            {completeOpen && (
+                <ModalPortal><div
+                    className="fixed inset-0 z-[1000] bg-background/80 backdrop-blur-sm flex items-center justify-center p-4"
+                    onClick={() => { setCompleteOpen(false); setOutcomeNote(""); }}
+                >
+                    <div
+                        className="bg-card border border-border rounded-2xl w-full max-w-md p-6 shadow-xl space-y-4"
+                        onClick={(e) => e.stopPropagation()}
+                    >
+                        <h3 className="font-display text-lg font-semibold text-foreground">
+                            Complete my assistance
+                        </h3>
+                        {!ngoAlerted && (
+                            <div className="text-xs text-amber-700 bg-amber-500/10 border border-amber-500/30 rounded-lg px-3 py-2">
+                                The NGO hasn't been alerted yet. Leaving now will flag this case as Needs attention.
+                            </div>
+                        )}
+                        <label className="block">
+                            <span className="text-xs font-medium text-secondary">
+                                Handover note (required)
+                            </span>
+                            <textarea
+                                value={outcomeNote}
+                                onChange={(e) => setOutcomeNote(e.target.value)}
+                                rows={4}
+                                className="mt-1.5 w-full rounded-xl border border-border bg-background px-3 py-2.5 text-sm focus:outline-none focus:ring-2 focus:ring-primary/40 resize-none"
+                                placeholder="Handover note (required)"
+                            />
+                        </label>
+                        <div className="flex flex-col sm:flex-row gap-2 pt-1">
+                            <button
+                                type="button"
+                                onClick={submitComplete}
+                                disabled={!outcomeNote.trim()}
+                                className={cn(
+                                    "flex-1 inline-flex items-center justify-center gap-2 rounded-full px-4 py-2.5 text-sm font-medium transition-colors",
+                                    outcomeNote.trim()
+                                        ? "bg-primary hover:bg-primary-hover text-primary-foreground"
+                                        : "bg-muted text-muted-foreground cursor-not-allowed"
+                                )}
+                            >
+                                Confirm & leave
+                            </button>
+                            <button
+                                type="button"
+                                onClick={() => { setCompleteOpen(false); setOutcomeNote(""); }}
+                                className="flex-1 inline-flex items-center justify-center rounded-full border border-border bg-card hover:bg-accent text-foreground px-4 py-2.5 text-sm font-medium"
+                            >
+                                Cancel
+                            </button>
+                        </div>
+                    </div>
+                </div></ModalPortal>
+            )}
         </div>
     );
 }
 
-function ActionBtn({ children, onClick, testId, icon: Icon }) {
+function CompletedCaseRow({ item }) {
+    const [open, setOpen] = useState(false);
+    const status = item.status || "accepted";
+    const outcomeConfirmed = status === "outcome_confirmed";
+    const assignedProfessional = item.assignedProfessional || null;
+    const currentIndex = Math.max(0, FLOW.findIndex((f) => f.key === status));
+    const l1Responder = item.l1Responder || null;
+    const l1Events = (item.timeline || []).filter((e) => e.source === "l1" || (!e.source && e.actor && String(e.actor).includes("L1")));
+
+    const stepMeta = (key) => {
+        const info = (item.stepInfo && item.stepInfo[key]) || null;
+        if (key === "accepted") {
+            const base = info?.by || info?.at ? `${info.by || ""}${info.by && info.at ? " · " : ""}${info.at || ""}`.trim() : null;
+            const left = info?.leftAt ? `L2 left · ${info.leftAt}` : null;
+            if (base && left) return `${base}\n${left}`;
+            return base || left;
+        }
+        if (key === "assigned") {
+            if (info?.by || info?.at) return `${info.by || "Level 3"}${info.at ? ` · ${info.at}` : ""}`;
+            return assignedProfessional ? assignedProfessional.name : "Waiting for professional";
+        }
+        if (info?.by || info?.at) return `${info.by || ""}${info.by && info.at ? " · " : ""}${info.at || ""}`.trim();
+        return null;
+    };
+
     return (
-        <button
-            type="button"
-            data-testid={testId}
-            onClick={onClick}
-            className="rounded-lg border border-border bg-background hover:bg-accent text-foreground px-3 py-2 text-xs font-medium inline-flex items-center gap-1.5 justify-center"
-        >
-            {Icon && <Icon className="h-3.5 w-3.5" />}
-            {children}
-        </button>
+        <div className="rounded-2xl border border-border bg-card overflow-hidden">
+            <button
+                type="button"
+                onClick={() => setOpen((v) => !v)}
+                className="w-full flex items-center justify-between gap-3 p-4 text-left hover:bg-accent/30 transition-colors"
+            >
+                <div className="min-w-0">
+                    <div className="text-[11px] uppercase tracking-wider text-muted font-semibold">
+                        Case {item.id} · Read only
+                    </div>
+                    <div className="font-display text-base font-semibold text-foreground mt-0.5 truncate">
+                        {item.concern}
+                    </div>
+                    <div className="text-xs text-secondary mt-0.5">
+                        {item.area} · {item.l2CompletedAt ? `Left ${item.l2CompletedAt}` : "Assistance completed"}
+                    </div>
+                </div>
+                <div className="flex items-center gap-2 shrink-0">
+                    {item.needsAttention && (
+                        <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-full border border-amber-500/30 bg-amber-500/10 text-[11px] font-medium text-amber-700">
+                            Needs attention
+                        </span>
+                    )}
+                    {open ? <ChevronDown className="h-4 w-4 text-muted" /> : <ChevronRight className="h-4 w-4 text-muted" />}
+                </div>
+            </button>
+            {open && (
+                <div className="border-t border-border p-5 space-y-4">
+                    {l1Responder && (
+                        <div className="text-xs text-secondary">
+                            Level 1 responder: <span className="font-medium text-foreground">{l1Responder.name}</span> · {l1Responder.phone}
+                        </div>
+                    )}
+                    <ol className="flex flex-wrap items-start gap-x-2 gap-y-3">
+                        {FLOW.map((step, i) => {
+                            const state =
+                                i < currentIndex
+                                    ? "complete"
+                                    : i === currentIndex
+                                      ? status === "outcome_confirmed"
+                                          ? "complete"
+                                          : "current"
+                                      : "pending";
+                            const meta = stepMeta(step.key);
+                            return (
+                                <li key={step.key} className="flex items-start gap-2">
+                                    <FlowIcon state={state} />
+                                    <div className="min-w-0">
+                                        <div
+                                            className={cn(
+                                                "text-xs",
+                                                state === "current"
+                                                    ? "text-primary font-medium"
+                                                    : state === "complete"
+                                                      ? "text-foreground"
+                                                      : "text-muted"
+                                            )}
+                                        >
+                                            {step.label}
+                                        </div>
+                                        {meta && (
+                                            <div className="text-[11px] text-muted leading-snug mt-0.5 whitespace-pre-line">
+                                                {meta}
+                                            </div>
+                                        )}
+                                    </div>
+                                    {i < FLOW.length - 1 && (
+                                        <ArrowRight className="h-3 w-3 text-muted mt-2" />
+                                    )}
+                                </li>
+                            );
+                        })}
+                    </ol>
+                    <div className="rounded-xl border border-border bg-background p-4 space-y-2">
+                        <div className="text-[11px] uppercase tracking-wider text-muted font-semibold">Timeline</div>
+                        {(item.timeline || []).length ? (
+                            <ol className="space-y-2">
+                                {(item.timeline || []).map((e, idx) => (
+                                    <li key={idx} className="text-xs text-secondary flex gap-2">
+                                        <span className="shrink-0 text-muted tabular-nums">{e.at || "—"}</span>
+                                        <span>
+                                            {e.actor ? <><span className="font-medium text-foreground">{e.actor}</span>{" · "}</> : null}
+                                            {e.text}
+                                        </span>
+                                    </li>
+                                ))}
+                            </ol>
+                        ) : (
+                            <p className="text-xs text-muted">No updates yet.</p>
+                        )}
+                    </div>
+                    {item.l2HandoverNote && (
+                        <div className="text-xs text-secondary">
+                            <span className="font-medium text-foreground">Handover note: </span>
+                            {item.l2HandoverNote}
+                        </div>
+                    )}
+                </div>
+            )}
+        </div>
     );
 }
 
 export default function L2Assistance() {
-    const [cases, setCases] = useState(L2_ACTIVE_CASES);
+    // TODO: BACKEND: GET /l2/cases/active
+    const [cases, setCases] = useState(getL2ActiveCases);
+    // TODO: BACKEND: GET /l2/requests/incoming
     const [incomingRequests, setIncomingRequests] = useState(L2_REQUESTS);
     const [emergencyPending, setEmergencyPending] = useState(null);
+    const activeCases = useMemo(() => cases.filter((c) => !c.l2AssistanceCompleted), [cases]);
+    const completedByMe = useMemo(() => cases.filter((c) => c.l2AssistanceCompleted), [cases]);
+    const sortedCases = useMemo(() => sortCases(activeCases), [activeCases]);
+
+    const syncCases = useCallback(() => {
+        setCases(getL2ActiveCases());
+        // If verdict arrives before L2 has handed off, toast on the active card context and move case straight to Completed.
+        // TODO: BACKEND: subscribe to outcome-confirmed events from server instead of in-memory demo events.
+        const resolved = getL2ResolvedCases();
+        resolved.forEach((c) => {
+            if (c.outcomeToastPending && !c.l2AssistanceCompleted) {
+                toast.info("The professional confirmed the outcome");
+                patchL2Case(c.id, { outcomeToastPending: false });
+            }
+        });
+    }, []);
+
+    useEffect(() => {
+        syncCases();
+        const onUpdate = () => syncCases();
+        window.addEventListener("nirikshan:l2-cases-updated", onUpdate);
+        return () => {
+            window.removeEventListener("nirikshan:l2-cases-updated", onUpdate);
+        };
+    }, [syncCases]);
 
     const handleAcceptRequest = (r) => {
         const isEmergency = r.priority === "urgent" || r.emergency;
@@ -287,27 +979,29 @@ export default function L2Assistance() {
     };
 
     const executeAccept = (r) => {
+        // TODO: BACKEND: POST /l2/requests/:id/accept
         const newCase = {
+            // TODO: BACKEND: map accepted escalation to case payload from server.
             id: r.id,
             area: r.area,
             concern: r.concern,
             priority: r.priority,
             emergency: r.priority === "urgent" || r.emergency,
-            status: "assigned",
+            status: "accepted",
             organization: r.organization || "Nirikshan Partner NGO",
-            flow: ["l1", "l2"],
-            current: "l2",
             childPresent: r.childPresent || "Yes",
-            note: r.note || "Level 2 responder accepted escalation.",
-            updates: [
-                {
-                    at: "Just now",
-                    by: "Level 2 · you",
-                    text: "Accepted escalation request. Coordinating response.",
-                },
-            ],
+            ngoAlertedByL1: false,
+            l2Confirmed: false,
+            l1Responder: r.l1Responder || { name: "Level 1 responder", phone: "+91 90000 00000" },
+            waitingMinutes: 0,
+            lastActivityMinutesAgo: 0,
+            stepInfo: { accepted: { by: "Meera (L2)", at: "Just now" } },
+            timeline: r.note
+                ? [{ source: "l1", actor: "Level 1 responder", at: "Earlier", text: r.note }]
+                : [],
         };
-        setCases((prev) => [newCase, ...prev]);
+        addL2Case(newCase);
+        setCases(getL2ActiveCases());
         setIncomingRequests((prev) => prev.filter((x) => x.id !== r.id));
         toast.success(`Accepted escalation for ${r.id}.`);
     };
@@ -315,7 +1009,7 @@ export default function L2Assistance() {
     const confirmEmergencyAccept = () => {
         if (!emergencyPending) return;
         executeAccept(emergencyPending);
-        toast.success(`🚨 Emergency escalation accepted! En route immediately.`);
+        toast.success(`🚨 Emergency escalation accepted!`);
         setEmergencyPending(null);
     };
 
@@ -331,17 +1025,35 @@ export default function L2Assistance() {
         toast.info(`Escalation request ${r.id} declined.`);
     };
 
-    const escalate = (item) => {
-        setCases((prev) =>
-            prev.map((c) =>
-                c.id === item.id ? { ...c, current: "l3" } : c
-            )
-        );
+    const handleUpdateCase = useCallback((id, patch) => {
+        // TODO: BACKEND: PATCH /l2/cases/:id
+        patchL2Case(id, patch);
+        setCases(getL2ActiveCases());
+    }, []);
+
+    const handleComplete = (item, patch) => {
+        // TODO: BACKEND: only the Level 3 professional / NGO can resolve the case.
+        patchL2Case(item.id, patch);
+        setCases(getL2ActiveCases());
     };
 
-    const complete = (item) => {
-        setCases((prev) => prev.filter((c) => c.id !== item.id));
-        toast.success(`Case ${item.id} marked as assistance-complete.`);
+    const handleCancelCase = (item) => {
+        // TODO: BACKEND: POST /l2/cases/:id/cancel-assistance and reissue escalation to nearby Level 2 responders.
+        removeL2Case(item.id);
+        setCases(getL2ActiveCases());
+        const reissued = {
+            id: item.id,
+            area: item.area,
+            concern: item.concern,
+            priority: item.priority,
+            emergency: item.priority === "urgent" || item.emergency,
+            organization: item.organization || "Nirikshan Partner NGO",
+            childPresent: item.childPresent || "Yes",
+            note: item.note || "Escalation reissued to nearby Level 2 responders.",
+            l1Responder: item.l1Responder,
+        };
+        setIncomingRequests((prev) => [reissued, ...prev.filter((r) => r.id !== item.id)]);
+        toast.warning("Assistance request cancelled and reissued to nearby responders.");
     };
 
     return (
@@ -376,16 +1088,17 @@ export default function L2Assistance() {
             <section className="space-y-4">
                 <SectionHeader
                     eyebrow="Active"
-                    title={`Active Assistance Cases (${cases.length})`}
+                    title={`Active Assistance Cases (${activeCases.length})`}
                 />
-                {cases.length ? (
+                {sortedCases.length ? (
                     <div className="grid grid-cols-1 gap-4">
-                        {cases.map((item) => (
+                        {sortedCases.map((item) => (
                             <CaseRow
                                 key={item.id}
                                 item={item}
-                                onProfessional={escalate}
-                                onComplete={complete}
+                                onUpdate={handleUpdateCase}
+                                onComplete={handleComplete}
+                                onCancel={handleCancelCase}
                             />
                         ))}
                     </div>
@@ -397,6 +1110,20 @@ export default function L2Assistance() {
                     />
                 )}
             </section>
+
+            {completedByMe.length > 0 && (
+                <section className="space-y-4">
+                    <SectionHeader
+                        eyebrow="History"
+                        title={`Completed by you (${completedByMe.length})`}
+                    />
+                    <div className="space-y-3">
+                        {completedByMe.map((item) => (
+                            <CompletedCaseRow key={item.id} item={item} />
+                        ))}
+                    </div>
+                </section>
+            )}
 
             <SectionHeader
                 className="!mb-2"
@@ -422,7 +1149,7 @@ export default function L2Assistance() {
 
             {/* EMERGENCY CONFIRMATION MODAL */}
             {emergencyPending && (
-                <div className="fixed inset-0 z-50 bg-background/80 backdrop-blur-sm flex items-center justify-center p-4">
+                <ModalPortal><div className="fixed inset-0 z-[1000] bg-background/80 backdrop-blur-sm flex items-center justify-center p-4">
                     <div className="bg-card border border-emergency/40 rounded-2xl w-full max-w-lg p-6 shadow-2xl space-y-5 animate-in fade-in zoom-in-95 duration-200">
                         <div className="flex items-start gap-4">
                             <span className="grid place-items-center h-12 w-12 rounded-2xl bg-emergency text-white shrink-0 shadow-lg shadow-emergency/20">
@@ -470,9 +1197,8 @@ export default function L2Assistance() {
                             </button>
                         </div>
                     </div>
-                </div>
+                </div></ModalPortal>
             )}
         </div>
     );
 }
-

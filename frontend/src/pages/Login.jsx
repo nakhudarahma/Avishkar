@@ -1,4 +1,5 @@
 import React, { useState } from "react";
+import ModalPortal from "@/components/ModalPortal";
 import { useNavigate, Link, useSearchParams } from "react-router-dom";
 import { toast } from "sonner";
 import {
@@ -22,6 +23,7 @@ import {
 } from "lucide-react";
 import { useRole, ROLES } from "@/lib/role";
 import { isOnboardingComplete, skipOnboardingForDemo, clearOnboarding } from "@/lib/onboardingStore";
+import { checkLevel3Invitation } from "@/lib/checkLevel3Invitation";
 import { useTheme } from "@/lib/theme";
 import { cn } from "@/lib/utils";
 import {
@@ -187,9 +189,49 @@ export default function Login() {
         setShowRolePicker(true);
     };
 
-    const handleRoleSelect = (roleId) => {
+    const handleRoleSelect = async (roleId) => {
         const role = ROLES.find((r) => r.id === roleId);
         if (!role) return;
+
+        // Google sign-in flow: Level 3 only — check invitation before navigating (no extra Google prompt).
+        if (pickerMode === "google" && role.id === "pcrn_l3") {
+            let result;
+            try {
+                result = await checkLevel3Invitation();
+            } catch {
+                result = null;
+            }
+            setShowRolePicker(false);
+            if (result && result.invited === true) {
+                setRole("pcrn_l3");
+                navigate("/l3");
+            } else {
+                navigate("/l3/login?not-invited=1");
+            }
+            return;
+        }
+
+        // Google sign-in flow: Level 1 only — start 5-step Level 1 sign-up flow.
+        if (pickerMode === "google" && role.id === "pcrn_l1") {
+            setShowRolePicker(false);
+            navigate("/l1/signup");
+            return;
+        }
+
+        // Google sign-in flow: Level 2 only — start 6-step Level 2 sign-up flow.
+        if (pickerMode === "google" && role.id === "pcrn_l2") {
+            setShowRolePicker(false);
+            navigate("/l2/signup");
+            return;
+        }
+
+        // Google sign-in flow: NGO only — start 5-step NGO registration flow.
+        if (pickerMode === "google" && role.id === "ngo") {
+            setShowRolePicker(false);
+            navigate("/ngo/signup");
+            return;
+        }
+
         setShowRolePicker(false);
         setRole(role.id);
 
@@ -383,11 +425,11 @@ export default function Login() {
                                         <h2 className="font-display text-2xl font-bold tracking-tight text-white">
                                             {mode === "signin" ? "Sign in to Nirikshan" : "Create your Nirikshan account"}
                                         </h2>
-                                        <p className="mx-auto max-w-xs text-sm leading-relaxed text-white/75">
-                                            {mode === "signin"
-                                                ? "Continue with your Google account. No new password needed."
-                                                : "Continue with Google to get started. You'll add your phone number next."}
-                                        </p>
+                                        {mode === "signin" && (
+                                            <p className="mx-auto max-w-xs text-sm leading-relaxed text-white/75">
+                                                Continue with your Google account. No new password needed.
+                                            </p>
+                                        )}
                                     </div>
 
                                     <div className="space-y-3" data-testid="citizen-google-auth-form">
@@ -480,8 +522,9 @@ export default function Login() {
             {/* Demo account picker                                          */}
             {/* ------------------------------------------------------------ */}
             {showRolePicker && (
+                <ModalPortal>
                 <div
-                    className="fixed inset-0 z-50 flex items-end justify-center p-4 sm:items-center"
+                    className="fixed inset-0 z-[1000] flex items-end justify-center p-4 sm:items-center"
                     role="dialog"
                     aria-modal="true"
                     aria-labelledby="role-picker-title"
@@ -548,6 +591,7 @@ export default function Login() {
                         </div>
                     </div>
                 </div>
+                </ModalPortal>
             )}
         </div>
     );

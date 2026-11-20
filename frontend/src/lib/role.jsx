@@ -14,8 +14,6 @@ const ROLES = [
     { id: "ngo", label: "NGO", basePath: "/ngo" },
 ];
 
-const STORAGE_KEY = "nirikshan.devRole";
-
 const RoleContext = createContext({
     role: "citizen",
     setRole: () => {},
@@ -23,16 +21,8 @@ const RoleContext = createContext({
 });
 
 export function RoleProvider({ children }) {
-    const [role, setRoleState] = useState(() => {
-        if (typeof window === "undefined") return "citizen";
-        return window.localStorage.getItem(STORAGE_KEY) || "citizen";
-    });
-
-    useEffect(() => {
-        try {
-            window.localStorage.setItem(STORAGE_KEY, role);
-        } catch (_) {}
-    }, [role]);
+    // In-memory only: reload restores default role.
+    const [role, setRoleState] = useState("citizen");
 
     return (
         <RoleContext.Provider value={{ role, setRole: setRoleState, roles: ROLES }}>

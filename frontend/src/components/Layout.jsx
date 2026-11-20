@@ -21,7 +21,6 @@ import {
 import { cn } from "@/lib/utils";
 import { useTheme } from "@/lib/theme";
 import { useRole } from "@/lib/role";
-import DevRoleSwitcher from "@/components/DevRoleSwitcher";
 
 const NAV_CONFIG = {
     citizen: {
@@ -141,7 +140,7 @@ function DesktopSidebar({ items }) {
     return (
         <aside
             data-testid="desktop-sidebar"
-            className="hidden lg:flex lg:sticky lg:top-0 h-dvh w-72 shrink-0 flex-col border-r border-border bg-card/60 backdrop-blur-sm"
+            className="relative z-50 hidden h-full w-72 shrink-0 flex-col border-r border-border bg-card/60 backdrop-blur-sm lg:flex"
         >
             <div className="shrink-0 px-6 py-6 [@media(max-height:440px)]:py-3">
                 <Brand />
@@ -169,8 +168,7 @@ function DesktopSidebar({ items }) {
                     </NavLink>
                 ))}
             </nav>
-            <div className="mt-auto shrink-0 px-6 py-6 space-y-4 [@media(max-height:440px)]:py-3">
-                <DevRoleSwitcher variant="sidebar" />
+            <div className="mt-auto shrink-0 px-6 py-6 [@media(max-height:440px)]:py-3">
                 <p className="text-[11px] text-muted leading-relaxed [@media(max-height:440px)]:hidden">
                     Nirikshan is a civic-tech initiative. Reporters are protected;
                     verification is human.
@@ -182,7 +180,8 @@ function DesktopSidebar({ items }) {
 
 function MobileTopBar() {
     return (
-        <header className="lg:hidden sticky top-0 z-30 bg-background/90 backdrop-blur border-b border-border"
+        <header
+            className="relative z-50 shrink-0 border-b border-border bg-[hsl(var(--background)/0.85)] backdrop-blur-[12px] lg:hidden"
             style={{ paddingTop: "env(safe-area-inset-top)" }}
         >
             <div className="flex items-center justify-between px-4 h-14">
@@ -198,7 +197,7 @@ function MobileTopBar() {
 
 function DesktopTopBar({ label }) {
     return (
-        <header className="hidden lg:flex items-center justify-between border-b border-border bg-background/85 backdrop-blur h-16 px-8">
+        <header className="relative z-50 hidden h-16 shrink-0 items-center justify-between border-b border-border bg-[hsl(var(--background)/0.85)] backdrop-blur-[12px] px-8 lg:flex">
             <div className="text-muted-foreground text-sm">{label}</div>
             <div className="flex items-center gap-2">
                 <NotificationsButton />
@@ -278,14 +277,14 @@ export default function Layout() {
     const config = NAV_CONFIG[role] ?? NAV_CONFIG.citizen;
 
     return (
-        <div className="min-h-dvh flex bg-background text-foreground overflow-x-clip">
+        <div className="flex h-dvh overflow-hidden bg-background text-foreground">
             <DesktopSidebar items={config.items} />
-            <div className="flex-1 flex flex-col min-w-0 overflow-x-hidden">
+            <div className="flex min-h-0 min-w-0 flex-1 flex-col">
                 <DesktopTopBar label={config.label} />
                 <MobileTopBar />
                 <main
                     key={location.pathname}
-                    className="page-enter flex-1 overflow-x-hidden"
+                    className="page-enter min-h-0 flex-1 overflow-y-auto overflow-x-hidden"
                     /* Bottom padding: bottom nav height + safe area + clearance */
                     style={{
                         paddingBottom: "calc(5.5rem + env(safe-area-inset-bottom))",
@@ -293,10 +292,6 @@ export default function Layout() {
                 >
                     <Outlet />
                 </main>
-                {/* DevRoleSwitcher: on mobile, push it above the bottom nav */}
-                <div className="lg:hidden">
-                    <DevRoleSwitcher variant="floating" />
-                </div>
             </div>
             <MobileBottomNav items={config.items} />
         </div>

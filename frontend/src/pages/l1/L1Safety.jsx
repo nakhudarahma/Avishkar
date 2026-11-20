@@ -2,22 +2,10 @@ import React from "react";
 import { ArrowRight, CheckCircle2, XCircle, ShieldCheck } from "lucide-react";
 import { PageHeader, SectionHeader } from "@/components/SectionHeader";
 import PrivacyNote from "@/components/PrivacyNote";
-
-const CANS = [
-    "Confirm the child is present",
-    "Share safe updates with the coordinator",
-    "Stay nearby if it is safe to do so",
-    "Coordinate with trained professionals",
-];
-
-const CANNOTS = [
-    "Attempt to rescue",
-    "Investigate the situation",
-    "Confront anyone involved",
-    "Interrogate the child",
-    "Perform any legal intervention",
-    "Make accusations",
-];
+import {
+    L1_CODE_OF_CONDUCT_CAN,
+    L1_CODE_OF_CONDUCT_CANNOT,
+} from "@/lib/l1CodeOfConduct";
 
 export default function L1Safety() {
     return (
@@ -51,7 +39,7 @@ export default function L1Safety() {
             <section>
                 <SectionHeader eyebrow="Allowed" title="You CAN" />
                 <ul className="rounded-2xl border border-border bg-card divide-y divide-border">
-                    {CANS.map((c) => (
+                    {L1_CODE_OF_CONDUCT_CAN.map((c) => (
                         <li key={c} className="flex items-center gap-4 p-4">
                             <span className="grid place-items-center h-9 w-9 rounded-lg bg-verified/10 text-verified shrink-0">
                                 <CheckCircle2 className="h-4 w-4" />
@@ -65,7 +53,7 @@ export default function L1Safety() {
             <section>
                 <SectionHeader eyebrow="Prohibited" title="You CANNOT" />
                 <ul className="rounded-2xl border border-border bg-card divide-y divide-border">
-                    {CANNOTS.map((c) => (
+                    {L1_CODE_OF_CONDUCT_CANNOT.map((c) => (
                         <li key={c} className="flex items-center gap-4 p-4">
                             <span className="grid place-items-center h-9 w-9 rounded-lg bg-emergency/10 text-emergency shrink-0">
                                 <XCircle className="h-4 w-4" />

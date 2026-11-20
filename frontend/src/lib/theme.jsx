@@ -2,13 +2,9 @@ import React, { createContext, useContext, useEffect, useState } from "react";
 
 const ThemeContext = createContext({ theme: "light", setTheme: () => {} });
 
-const STORAGE_KEY = "nirikshan.theme";
-
 export function ThemeProvider({ children }) {
-    const [theme, setThemeState] = useState(() => {
-        if (typeof window === "undefined") return "light";
-        return window.localStorage.getItem(STORAGE_KEY) || "light";
-    });
+    // In-memory only: reload restores default theme.
+    const [theme, setThemeState] = useState("light");
 
     useEffect(() => {
         const root = document.documentElement;
@@ -16,11 +12,6 @@ export function ThemeProvider({ children }) {
             root.classList.add("dark");
         } else {
             root.classList.remove("dark");
-        }
-        try {
-            window.localStorage.setItem(STORAGE_KEY, theme);
-        } catch (_) {
-            /* ignore quota / privacy */
         }
     }, [theme]);
 

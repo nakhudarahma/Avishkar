@@ -34,6 +34,9 @@
         --secondary-text: 244 20% 32%;
         --accent: 17 81% 79%; /* #F5B69E warm sunset peach */
         --accent-foreground: 20 45% 24%;
+        --action-completed-bg: 17 81% 79%;
+        --action-completed-border: 17 81% 79%;
+        --action-completed-text: 20 45% 24%;
         --border: 245 25% 86%;
         --input: 245 25% 86%;
         --ring: 214 82% 64%;
@@ -87,6 +90,9 @@
         --secondary-text: 244 24% 82%;
         --accent: 214 30% 26%; /* soft powder slate (no more burnt orange brown) */
         --accent-foreground: 214 85% 82%;
+        --action-completed-bg: 17 81% 79%;
+        --action-completed-border: 17 81% 79%;
+        --action-completed-text: 20 45% 24%;
         --border: 244 16% 28%;
         --input: 244 16% 28%;
         --ring: 214 85% 70%;
@@ -106,6 +112,18 @@
         --chart-3: 245 45% 95%; /* lavender */
         --chart-4: 244 30% 80%;
         --chart-5: 157 40% 50%;
+    }
+}
+
+/* -------------------------------------------------------------------------- */
+/* REUSABLE COMPONENT STYLES                                                   */
+/* -------------------------------------------------------------------------- */
+
+@layer components {
+    .action-completed {
+        background-color: hsl(var(--action-completed-bg) / 0.32);
+        border-color: hsl(var(--action-completed-border) / 0.6);
+        color: hsl(var(--action-completed-text));
     }
 }
 
