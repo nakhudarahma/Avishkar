@@ -284,8 +284,8 @@ export default function Login() {
                 <aside className="relative hidden h-full w-1/2 flex-col justify-between p-8 text-white lg:flex">
                     {/* Brand */}
                     <div className="relative flex items-center gap-4">
-                        <span className="grid place-items-center h-12 w-12 rounded-2xl bg-white/15 ring-1 ring-white/25 backdrop-blur">
-                            <ShieldCheck className="h-7 w-7" />
+                        <span className="grid place-items-center h-12 w-12 rounded-2xl overflow-hidden logo-glow ring-1 ring-white/25 shadow-md backdrop-blur shrink-0">
+                            <img src="/icons/icon-192.png" alt="Nirikshan Logo" className="h-full w-full object-cover" />
                         </span>
                         <div className="leading-tight">
                             <div className="font-display text-xl font-semibold tracking-tight">
@@ -361,8 +361,8 @@ export default function Login() {
                             className="no-min-touch flex items-center gap-3 lg:invisible"
                             style={{ minHeight: "unset" }}
                         >
-                            <span className="grid place-items-center h-10 w-10 rounded-xl bg-primary text-primary-foreground shadow-soft">
-                                <ShieldCheck className="h-5 w-5" />
+                            <span className="grid place-items-center h-10 w-10 rounded-xl overflow-hidden logo-glow shadow-soft shrink-0">
+                                <img src="/icons/icon-192.png" alt="Nirikshan Logo" className="h-full w-full object-cover" />
                             </span>
                             <span className="leading-tight">
                                 <span className="block font-display text-lg font-semibold text-foreground">

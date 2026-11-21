@@ -8,7 +8,6 @@ import {
     Bell,
     Moon,
     Sun,
-    ShieldCheck,
     Inbox,
     LifeBuoy,
     Activity,
@@ -84,8 +83,8 @@ function Brand() {
             className="flex items-center gap-3 group no-min-touch"
             style={{ minHeight: "unset" }}
         >
-            <span className="grid place-items-center h-9 w-9 rounded-xl bg-primary text-primary-foreground shadow-soft transition-transform duration-200 group-hover:scale-[1.03] shrink-0">
-                <ShieldCheck className="h-5 w-5" />
+            <span className="grid place-items-center h-9 w-9 rounded-xl overflow-hidden logo-glow shadow-soft transition-transform duration-200 group-hover:scale-[1.03] shrink-0">
+                <img src="/icons/icon-192.png" alt="Nirikshan Logo" className="h-full w-full object-cover" />
             </span>
             <span className="leading-tight">
                 <span className="block font-display text-lg font-semibold text-foreground">

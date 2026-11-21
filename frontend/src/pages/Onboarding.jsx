@@ -1,7 +1,7 @@
 import React, { useEffect, useState } from "react";
 import { useNavigate } from "react-router-dom";
 import { toast } from "sonner";
-import { ShieldCheck, Lock, ArrowRight, Loader2 } from "lucide-react";
+import { Lock, ArrowRight, Loader2 } from "lucide-react";
 import { useRole } from "@/lib/role";
 import {
     isOnboardingComplete,
@@ -70,8 +70,8 @@ export default function Onboarding() {
             <div className="relative z-10 mx-auto flex min-h-dvh w-full max-w-lg flex-col px-4 py-8 sm:px-6 sm:py-10">
                 {/* Brand */}
                 <div className="mb-6 flex items-center gap-3">
-                    <span className="grid h-10 w-10 place-items-center rounded-xl bg-primary text-primary-foreground shadow-soft">
-                        <ShieldCheck className="h-5 w-5" />
+                    <span className="grid h-10 w-10 place-items-center rounded-xl overflow-hidden logo-glow shadow-soft shrink-0">
+                        <img src="/icons/icon-192.png" alt="Nirikshan Logo" className="h-full w-full object-cover" />
                     </span>
                     <div className="leading-tight">
                         <div className="font-display text-lg font-semibold text-foreground">
