@@ -232,7 +232,6 @@ npm start
 | `OTP_MAX_RESENDS` | No (default `3`) | Maximum resends allowed per challenge |
 | `DISPATCH_RADII_METERS` | No (default `1000,2000,5000,10000`) | Progressive geofenced L1 dispatch stages in meters |
 | `DISPATCH_STAGE_TIMEOUTS_SECONDS` | No (default `60,90,120,180`) | Comma-separated stage timeouts matching `DISPATCH_RADII_METERS` length |
-| `ALLOW_DEMO_LOGIN` | No | Disabled automatically when `NODE_ENV=production` unless explicitly set to `true` |
 
 **Frontend (`frontend/.env`):**
 
@@ -263,14 +262,6 @@ Verify database schema and RLS health:
 ```bash
 cd backend
 npm run db:migrate:status
-```
-
-To populate sample data in a non-production environment:
-
-```bash
-cd backend
-# Set SEED_DEMO_PASSWORD (12+ chars) in your environment before running
-npm run seed
 ```
 
 ---
