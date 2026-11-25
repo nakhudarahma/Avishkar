@@ -1,0 +1,28 @@
+{
+  "id": "post-cases-id-complete",
+  "variant": "default",
+  "method": "POST",
+  "path": "/api/cases/00000000-0000-4000-8000-00000000000f/complete",
+  "auth": "ngo",
+  "phase": "write",
+  "request": {
+    "body": {
+      "note": "Contract capture completion note."
+    }
+  },
+  "response": {
+    "status": 200,
+    "body": {
+      "case_id": "<volatile>",
+      "status": "CLOSED"
+    }
+  },
+  "meta": {
+    "capturedAt": "2026-11-09T13:09:56.816Z",
+    "volatileKeys": [
+      "case_id"
+    ],
+    "dynamicParams": [],
+    "notes": "W37; 200 {case_id, status: CLOSED}"
+  }
+}

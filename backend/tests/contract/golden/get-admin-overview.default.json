@@ -1,0 +1,22 @@
+{
+  "id": "get-admin-overview",
+  "variant": "default",
+  "method": "GET",
+  "path": "/api/admin/overview",
+  "auth": "admin",
+  "phase": "read",
+  "request": {},
+  "response": {
+    "status": 200,
+    "body": {
+      "total_cases": 621,
+      "active_cases": 387,
+      "resolved_cases": 152
+    }
+  },
+  "meta": {
+    "capturedAt": "2026-11-09T13:08:06.834Z",
+    "volatileKeys": [],
+    "dynamicParams": []
+  }
+}

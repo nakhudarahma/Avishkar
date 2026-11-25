@@ -1,0 +1,21 @@
+{
+  "id": "get-training-modules-moduleId",
+  "variant": "missing",
+  "method": "GET",
+  "path": "/api/training/modules/00000000-0000-4000-8000-00000000ffff",
+  "auth": "citizen",
+  "phase": "read",
+  "request": {},
+  "response": {
+    "status": 404,
+    "body": {
+      "error": "Training module not found"
+    }
+  },
+  "meta": {
+    "capturedAt": "2026-11-09T13:08:59.743Z",
+    "volatileKeys": [],
+    "dynamicParams": [],
+    "notes": "404 Training module not found"
+  }
+}

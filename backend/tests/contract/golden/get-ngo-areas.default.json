@@ -1,0 +1,19 @@
+{
+  "id": "get-ngo-areas",
+  "variant": "default",
+  "method": "GET",
+  "path": "/api/ngo/areas",
+  "auth": "ngo",
+  "phase": "read",
+  "request": {},
+  "response": {
+    "status": 200,
+    "body": []
+  },
+  "meta": {
+    "capturedAt": "2026-11-09T13:08:44.635Z",
+    "volatileKeys": [],
+    "dynamicParams": [],
+    "notes": "seed clears ngo_areas_served → []"
+  }
+}

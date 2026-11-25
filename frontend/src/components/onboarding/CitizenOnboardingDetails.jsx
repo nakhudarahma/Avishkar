@@ -1,17 +1,13 @@
 import React, { useEffect, useState } from "react";
-import { toast } from "sonner";
 import {
     User,
     Mail,
     Phone,
     MapPin,
-    Lock,
     Check,
-    CheckCircle2,
     ChevronsUpDown,
-    Loader2,
 } from "lucide-react";
-import { sendOtp, verifyOtp } from "@/lib/onboarding";
+import { useRole } from "@/lib/role";
 import { cn } from "@/lib/utils";
 import { STATES, getDistricts } from "@/lib/locationData";
 import { Popover, PopoverTrigger, PopoverContent } from "@/components/ui/popover";
@@ -24,14 +20,16 @@ import {
     CommandItem,
 } from "@/components/ui/command";
 
-// Placeholder identity — replace with the Google profile once auth is wired.
-const GOOGLE_PROFILE = {
-    name: "Aarav Sharma",
-    email: "aarav.sharma@gmail.com",
-};
-
 const PHONE_REGEX = /^[6-9]\d{9}$/;
 const DEFAULT_STATE = "Maharashtra";
+
+function normalizeTenDigitPhone(raw) {
+    const digits = String(raw || "").replace(/\D/g, "");
+    if (digits.length === 12 && digits.startsWith("91")) {
+        return digits.slice(2);
+    }
+    return digits.slice(-10);
+}
 
 function FieldLabel({ htmlFor, children }) {
     return (
@@ -66,37 +64,49 @@ function ReadOnlyField({ icon: Icon, label, value }) {
 }
 
 export default function CitizenOnboardingDetails({ onCompleteChange, onProfileChange }) {
-    const [name, setName] = useState(GOOGLE_PROFILE.name);
+    const { profile } = useRole();
+    const googleEmail = profile?.email || "";
+
+    const [name, setName] = useState(() => profile?.name || "");
     const [nameTouched, setNameTouched] = useState(false);
-    const [phone, setPhone] = useState("");
+    const [phone, setPhone] = useState(() => normalizeTenDigitPhone(profile?.mobile));
     const [phoneTouched, setPhoneTouched] = useState(false);
-    const [otpSent, setOtpSent] = useState(false);
-    const [otp, setOtp] = useState("");
-    const [phoneVerified, setPhoneVerified] = useState(false);
-    const [resendTimer, setResendTimer] = useState(0);
-    const [stateName, setStateName] = useState(DEFAULT_STATE);
+    const [stateName, setStateName] = useState(() => profile?.state || DEFAULT_STATE);
+    const [stateTouched, setStateTouched] = useState(false);
     const [stateOpen, setStateOpen] = useState(false);
-    const [district, setDistrict] = useState("");
+    const [district, setDistrict] = useState(() => profile?.city || "");
+    const [districtTouched, setDistrictTouched] = useState(false);
     const [districtOpen, setDistrictOpen] = useState(false);
 
-    const [isSending, setIsSending] = useState(false);
-    const [isVerifying, setIsVerifying] = useState(false);
+    useEffect(() => {
+        if (!nameTouched && profile?.name && !name) {
+            setName(profile.name);
+        }
+    }, [profile?.name, nameTouched, name]);
+
+    useEffect(() => {
+        if (!phoneTouched && profile?.mobile && !phone) {
+            setPhone(normalizeTenDigitPhone(profile.mobile));
+        }
+    }, [profile?.mobile, phoneTouched, phone]);
+
+    useEffect(() => {
+        if (!stateTouched && profile?.state) {
+            setStateName(profile.state);
+        }
+    }, [profile?.state, stateTouched]);
+
+    useEffect(() => {
+        if (!districtTouched && profile?.city && !district) {
+            setDistrict(profile.city);
+        }
+    }, [profile?.city, districtTouched, district]);
 
     const nameValid = name.trim().length >= 2;
     const phoneValid = PHONE_REGEX.test(phone);
     const districts = getDistricts(stateName);
 
-    // 30-second resend countdown.
-    useEffect(() => {
-        if (resendTimer === 0) return;
-        const id = setTimeout(
-            () => setResendTimer((t) => Math.max(0, t - 1)),
-            1000
-        );
-        return () => clearTimeout(id);
-    }, [resendTimer]);
-
-    const isComplete = nameValid && phoneVerified && Boolean(stateName) && Boolean(district);
+    const isComplete = nameValid && phoneValid && Boolean(stateName) && Boolean(district);
 
     useEffect(() => {
         onCompleteChange?.(isComplete);
@@ -105,79 +115,27 @@ export default function CitizenOnboardingDetails({ onCompleteChange, onProfileCh
     useEffect(() => {
         onProfileChange?.({
             name: name.trim(),
-            email: GOOGLE_PROFILE.email,
+            email: googleEmail,
             phone,
             state: stateName,
             district,
         });
-    }, [name, phone, stateName, district, onProfileChange]);
-
-    const resetVerification = () => {
-        setOtpSent(false);
-        setOtp("");
-        setPhoneVerified(false);
-        setResendTimer(0);
-    };
+    }, [name, googleEmail, phone, stateName, district, onProfileChange]);
 
     const handlePhoneChange = (e) => {
         const digits = e.target.value.replace(/\D/g, "").slice(0, 10);
         setPhone(digits);
-        if (otpSent || phoneVerified) resetVerification();
+        setPhoneTouched(true);
     };
 
     const handleStateSelect = (nextState) => {
+        setStateTouched(true);
+        setDistrictTouched(true);
         setStateName(nextState);
         setDistrict("");
         setDistrictOpen(false);
         setStateOpen(false);
     };
-
-    const handleSendOtp = async () => {
-        setPhoneTouched(true);
-        if (!phoneValid) return;
-
-        setIsSending(true);
-        try {
-            await sendOtp(phone);
-            setOtpSent(true);
-            setOtp("");
-            setPhoneVerified(false);
-            setResendTimer(30);
-            toast.success("OTP sent. Enter the 6-digit code.");
-        } catch (err) {
-            toast.error("Couldn't send the OTP. Please try again.");
-        } finally {
-            setIsSending(false);
-        }
-    };
-
-    const handleVerifyOtp = async () => {
-        if (otp.length !== 6) return;
-
-        setIsVerifying(true);
-        try {
-            const result = await verifyOtp(phone, otp);
-            if (result.success) {
-                setPhoneVerified(true);
-                toast.success("Phone number verified.");
-            } else {
-                toast.error("Invalid OTP. Enter any 6 digits for now.");
-            }
-        } catch (err) {
-            toast.error("Verification failed. Please try again.");
-        } finally {
-            setIsVerifying(false);
-        }
-    };
-
-    const sendLabel = isSending
-        ? "Sending…"
-        : otpSent && resendTimer > 0
-            ? `Resend in ${resendTimer}s`
-            : otpSent
-                ? "Resend OTP"
-                : "Send OTP";
-    const sendDisabled = isSending || !phoneValid || (otpSent && resendTimer > 0);
 
     return (
         <div className="space-y-6">
@@ -196,7 +154,10 @@ export default function CitizenOnboardingDetails({ onCompleteChange, onProfileCh
                         type="text"
                         autoComplete="name"
                         value={name}
-                        onChange={(e) => setName(e.target.value)}
+                        onChange={(e) => {
+                            setNameTouched(true);
+                            setName(e.target.value);
+                        }}
                         onBlur={() => setNameTouched(true)}
                         placeholder="Your full name"
                         data-testid="onboarding-name-input"
@@ -211,45 +172,34 @@ export default function CitizenOnboardingDetails({ onCompleteChange, onProfileCh
                 <ReadOnlyField
                     icon={Mail}
                     label="Email address"
-                    value={GOOGLE_PROFILE.email}
+                    value={googleEmail || "Verified via Google"}
                 />
             </div>
 
-            {/* Phone + OTP */}
+            {/* Phone */}
             <div className="space-y-2">
                 <FieldLabel htmlFor="onboarding-phone">
                     <Phone className="h-3.5 w-3.5 text-muted" />
                     Phone number
                 </FieldLabel>
 
-                <div className="flex flex-col gap-2 sm:flex-row">
-                    <div className="flex flex-1 items-stretch">
-                        <span className="inline-flex items-center rounded-l-xl border border-r-0 border-border bg-accent px-3 text-sm font-medium text-secondary">
-                            +91
-                        </span>
-                        <input
-                            id="onboarding-phone"
-                            type="tel"
-                            inputMode="numeric"
-                            autoComplete="tel-national"
-                            value={phone}
-                            onChange={handlePhoneChange}
-                            onBlur={() => setPhoneTouched(true)}
-                            maxLength={10}
-                            placeholder="98765 43210"
-                            data-testid="onboarding-phone-input"
-                            className="w-full rounded-r-xl border border-border bg-background px-3.5 py-2.5 text-sm tracking-wide placeholder:text-muted focus:outline-none focus:ring-2 focus:ring-primary/40"
-                        />
-                    </div>
-                    <button
-                        type="button"
-                        onClick={handleSendOtp}
-                        disabled={sendDisabled}
-                        data-testid="onboarding-send-otp"
-                        className="inline-flex items-center justify-center rounded-full bg-primary px-5 py-2.5 text-sm font-medium text-primary-foreground shadow-soft transition-all duration-200 hover:-translate-y-px hover:bg-primary-hover hover:shadow-md focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 focus-visible:ring-offset-card active:translate-y-0 disabled:cursor-not-allowed disabled:opacity-50 disabled:hover:translate-y-0"
-                    >
-                        {sendLabel}
-                    </button>
+                <div className="flex flex-1 items-stretch">
+                    <span className="inline-flex items-center rounded-l-xl border border-r-0 border-border bg-accent px-3 text-sm font-medium text-secondary">
+                        +91
+                    </span>
+                    <input
+                        id="onboarding-phone"
+                        type="tel"
+                        inputMode="numeric"
+                        autoComplete="tel-national"
+                        value={phone}
+                        onChange={handlePhoneChange}
+                        onBlur={() => setPhoneTouched(true)}
+                        maxLength={10}
+                        placeholder="9876543210"
+                        data-testid="onboarding-phone-input"
+                        className="w-full rounded-r-xl border border-border bg-background px-3.5 py-2.5 text-sm tracking-wide placeholder:text-muted focus:outline-none focus:ring-2 focus:ring-primary/40"
+                    />
                 </div>
 
                 {phoneTouched && phone.length > 0 && !phoneValid && (
@@ -257,61 +207,10 @@ export default function CitizenOnboardingDetails({ onCompleteChange, onProfileCh
                         Enter a valid 10-digit Indian mobile number.
                     </p>
                 )}
-                {phoneVerified && (
-                    <p className="flex items-center gap-1.5 text-xs font-medium text-verified">
-                        <CheckCircle2 className="h-3.5 w-3.5" />
-                        Phone number verified
-                    </p>
-                )}
+                <p className="text-[11px] text-muted">
+                    Used only for urgent case coordination &mdash; never shared publicly.
+                </p>
             </div>
-
-            {/* OTP */}
-            {otpSent && !phoneVerified && (
-                <div className="animate-in fade-in-0 slide-in-from-top-2 space-y-2 duration-300">
-                    <FieldLabel htmlFor="onboarding-otp">
-                        <Lock className="h-3.5 w-3.5 text-muted" />
-                        Enter 6-digit OTP
-                    </FieldLabel>
-                    <div className="flex flex-col gap-2 sm:flex-row">
-                        <input
-                            id="onboarding-otp"
-                            type="text"
-                            inputMode="numeric"
-                            autoComplete="one-time-code"
-                            value={otp}
-                            onChange={(e) =>
-                                setOtp(
-                                    e.target.value
-                                        .replace(/\D/g, "")
-                                        .slice(0, 6)
-                                )
-                            }
-                            maxLength={6}
-                            placeholder="••••••"
-                            data-testid="onboarding-otp-input"
-                            className="w-full flex-1 rounded-xl border border-border bg-background px-3.5 py-2.5 text-center text-lg tracking-[0.5em] placeholder:tracking-[0.5em] placeholder:text-muted focus:outline-none focus:ring-2 focus:ring-primary/40"
-                        />
-                        <button
-                            type="button"
-                            onClick={handleVerifyOtp}
-                            disabled={otp.length !== 6 || isVerifying}
-                            data-testid="onboarding-verify-otp"
-                            className="inline-flex items-center justify-center gap-2 rounded-full bg-primary px-5 py-2.5 text-sm font-medium text-primary-foreground shadow-soft transition-all duration-200 hover:-translate-y-px hover:bg-primary-hover hover:shadow-md focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 focus-visible:ring-offset-card active:translate-y-0 disabled:cursor-not-allowed disabled:opacity-50 disabled:hover:translate-y-0"
-                        >
-                            {isVerifying ? (
-                                <Loader2 className="h-4 w-4 animate-spin" />
-                            ) : (
-                                "Verify"
-                            )}
-                        </button>
-                    </div>
-                    <p className="text-[11px] text-muted">
-                        {resendTimer > 0
-                            ? `Didn't get it? You can resend in ${resendTimer}s.`
-                            : "Didn't get it? Tap Resend OTP above."}
-                    </p>
-                </div>
-            )}
 
             {/* Location */}
             <div className="space-y-3">

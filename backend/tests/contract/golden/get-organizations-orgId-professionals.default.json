@@ -1,0 +1,21 @@
+{
+  "id": "get-organizations-orgId-professionals",
+  "variant": "default",
+  "method": "GET",
+  "path": "/api/organizations/f5ad62a2-6e4b-44ac-848b-fb3e7ee1e634/professionals",
+  "auth": "ngo",
+  "phase": "read",
+  "request": {},
+  "response": {
+    "status": 400,
+    "body": {
+      "error": "An unexpected error occurred"
+    }
+  },
+  "meta": {
+    "capturedAt": "2026-11-09T13:08:49.858Z",
+    "volatileKeys": [],
+    "dynamicParams": [],
+    "notes": "v1 bug: embed profiles(full_name) needs organization_members→profiles FK, but user_id FKs to auth.users and profiles PK is id → PGRST200 → always 400 (v1-shapes.md Special W claims 200)"
+  }
+}

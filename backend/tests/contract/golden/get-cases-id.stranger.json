@@ -1,0 +1,21 @@
+{
+  "id": "get-cases-id",
+  "variant": "stranger",
+  "method": "GET",
+  "path": "/api/cases/00000000-0000-4000-8000-000000000001",
+  "auth": "pcrn2",
+  "phase": "read",
+  "request": {},
+  "response": {
+    "status": 404,
+    "body": {
+      "error": "Case not found"
+    }
+  },
+  "meta": {
+    "capturedAt": "2026-11-09T13:08:15.632Z",
+    "volatileKeys": [],
+    "dynamicParams": [],
+    "notes": "uninvolved caller → 404 Case not found (anti-enumeration)"
+  }
+}

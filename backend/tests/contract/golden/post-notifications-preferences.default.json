@@ -1,0 +1,30 @@
+{
+  "id": "post-notifications-preferences",
+  "variant": "default",
+  "method": "POST",
+  "path": "/api/notifications/preferences",
+  "auth": "citizen",
+  "phase": "write",
+  "request": {
+    "body": {
+      "preferences": [
+        {
+          "type": "ORG_REGISTRATION",
+          "enabled": false
+        }
+      ]
+    }
+  },
+  "response": {
+    "status": 200,
+    "body": {
+      "message": "Notification preferences updated"
+    }
+  },
+  "meta": {
+    "capturedAt": "2026-11-09T13:09:12.588Z",
+    "volatileKeys": [],
+    "dynamicParams": [],
+    "notes": "W9; seed clears notification_preferences"
+  }
+}

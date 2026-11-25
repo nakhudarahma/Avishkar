@@ -1,0 +1,22 @@
+{
+  "id": "get-dashboard-l2",
+  "variant": "default",
+  "method": "GET",
+  "path": "/api/dashboard/l2",
+  "auth": "pcrn2",
+  "phase": "read",
+  "request": {},
+  "response": {
+    "status": 200,
+    "body": {
+      "open": 6,
+      "inProgress": 0,
+      "resolved": 0
+    }
+  },
+  "meta": {
+    "capturedAt": "2026-11-09T13:08:38.209Z",
+    "volatileKeys": [],
+    "dynamicParams": []
+  }
+}

@@ -1,0 +1,31 @@
+{
+  "id": "post-training-progress",
+  "variant": "default",
+  "method": "POST",
+  "path": "/api/training/progress",
+  "auth": "citizen",
+  "phase": "write",
+  "request": {
+    "body": {
+      "module_id": "00000000-0000-4000-8000-00000000f001",
+      "status": "completed"
+    }
+  },
+  "response": {
+    "status": 201,
+    "body": {
+      "module_id": "<volatile>",
+      "status": "completed",
+      "completed_at": "<volatile>"
+    }
+  },
+  "meta": {
+    "capturedAt": "2026-11-09T13:09:57.889Z",
+    "volatileKeys": [
+      "completed_at",
+      "module_id"
+    ],
+    "dynamicParams": [],
+    "notes": "W38; upsert on (user_id, module_id); FK to seeded training module"
+  }
+}

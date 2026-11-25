@@ -1,0 +1,51 @@
+{
+  "id": "post-organizations",
+  "variant": "default",
+  "method": "POST",
+  "path": "/api/organizations",
+  "auth": "citizen",
+  "phase": "write",
+  "request": {
+    "body": {
+      "organization_type": "NGO",
+      "name": "TEST_QA Contract Org",
+      "address": "11 Contract Street",
+      "state_district": "Mumbai, Maharashtra",
+      "pin_code": "400001",
+      "website": "",
+      "official_email": "contract@nirikshan.test",
+      "official_contact": "+911111122222",
+      "legal_details": {},
+      "authorized_rep": {
+        "name": "Contract Rep",
+        "designation": "Director",
+        "email": "rep@nirikshan.test",
+        "phone": "+911111122223",
+        "id_number": "ID12345"
+      },
+      "case_capabilities": [
+        "PCRN",
+        "NGO"
+      ],
+      "response_availability": "24x7",
+      "max_response_radius": "25 km"
+    }
+  },
+  "response": {
+    "status": 201,
+    "body": {
+      "id": "<volatile>",
+      "name": "TEST_QA Contract Org",
+      "organization_type": "NGO",
+      "approval_status": "PENDING"
+    }
+  },
+  "meta": {
+    "capturedAt": "2026-11-09T13:09:22.278Z",
+    "volatileKeys": [
+      "id"
+    ],
+    "dynamicParams": [],
+    "notes": "W14; response.id → <newOrgId>; starts PENDING; seed removes TEST_QA% orgs"
+  }
+}

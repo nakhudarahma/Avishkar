@@ -1,0 +1,40 @@
+{
+  "id": "post-admin-cases",
+  "variant": "default",
+  "method": "POST",
+  "path": "/api/admin/cases",
+  "auth": "admin",
+  "phase": "write",
+  "request": {
+    "body": {
+      "child_description": "NR-CT contract admin-created report for the parity corpus.",
+      "latitude": 19.222,
+      "longitude": 72.777,
+      "location_label": "NR-CT admin spot",
+      "emergency_level": "STANDARD",
+      "assistance_types": [
+        "PCRN"
+      ],
+      "assistance_notes": "Admin-created case routing check."
+    }
+  },
+  "response": {
+    "status": 201,
+    "body": {
+      "id": "<volatile>",
+      "case_code": "<volatile>",
+      "status": "PENDING_ROUTING",
+      "created_at": "<volatile>"
+    }
+  },
+  "meta": {
+    "capturedAt": "2026-11-09T13:09:16.728Z",
+    "volatileKeys": [
+      "case_code",
+      "created_at",
+      "id"
+    ],
+    "dynamicParams": [],
+    "notes": "W12; response.id → <adminCaseId>; case_code volatile"
+  }
+}

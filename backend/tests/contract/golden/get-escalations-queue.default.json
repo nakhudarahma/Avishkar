@@ -1,0 +1,145 @@
+{
+  "id": "get-escalations-queue",
+  "variant": "default",
+  "method": "GET",
+  "path": "/api/escalations/queue",
+  "auth": "pcrn2",
+  "phase": "read",
+  "request": {},
+  "response": {
+    "status": 200,
+    "body": [
+      {
+        "id": "<volatile>",
+        "case_id": "<volatile>",
+        "requested_by": "7fe58d0f-b295-4868-a7d2-998d2d557e88",
+        "reason": "Requires coordinated NGO+Level2 support.",
+        "status": "OPEN",
+        "handled_by": null,
+        "handled_at": "<volatile>",
+        "created_at": "<volatile>",
+        "cases": {
+          "status": "ACCEPTED",
+          "latitude": 19.077,
+          "case_code": "NR-E3EB7499D2",
+          "longitude": 72.878,
+          "created_at": "<volatile>",
+          "location_label": null,
+          "emergency_level": "URGENT",
+          "child_description": "Bandra flow test child in white shirt"
+        }
+      },
+      {
+        "id": "<volatile>",
+        "case_id": "<volatile>",
+        "requested_by": "7fe58d0f-b295-4868-a7d2-998d2d557e88",
+        "reason": "TEST complex safeguarding needs require L2 support",
+        "status": "OPEN",
+        "handled_by": null,
+        "handled_at": "<volatile>",
+        "created_at": "<volatile>",
+        "cases": {
+          "status": "NEEDS_SUPPORT",
+          "latitude": 19.077,
+          "case_code": "NR-B3D1C15891",
+          "longitude": 72.878,
+          "created_at": "<volatile>",
+          "location_label": null,
+          "emergency_level": "URGENT",
+          "child_description": "TEST_fallback_1786777840213: child appears to need prompt human welfare assistance."
+        }
+      },
+      {
+        "id": "<volatile>",
+        "case_id": "<volatile>",
+        "requested_by": "7fe58d0f-b295-4868-a7d2-998d2d557e88",
+        "reason": "TEST complex safeguarding needs require L2 support",
+        "status": "OPEN",
+        "handled_by": null,
+        "handled_at": "<volatile>",
+        "created_at": "<volatile>",
+        "cases": {
+          "status": "NEEDS_SUPPORT",
+          "latitude": 19.077,
+          "case_code": "NR-2F8EACC310",
+          "longitude": 72.878,
+          "created_at": "<volatile>",
+          "location_label": null,
+          "emergency_level": "URGENT",
+          "child_description": "TEST_fallback_1786778030029: child appears to need prompt human welfare assistance."
+        }
+      },
+      {
+        "id": "<volatile>",
+        "case_id": "<volatile>",
+        "requested_by": "6dab3f29-671c-475d-a738-b2e5907fac42",
+        "reason": "TEST unassigned responder escalation must be denied",
+        "status": "OPEN",
+        "handled_by": null,
+        "handled_at": "<volatile>",
+        "created_at": "<volatile>",
+        "cases": {
+          "status": "NEEDS_SUPPORT",
+          "latitude": 19.077,
+          "case_code": "NR-F29F93D5B5",
+          "longitude": 72.878,
+          "created_at": "<volatile>",
+          "location_label": null,
+          "emergency_level": "URGENT",
+          "child_description": "TEST_escalation_authz_1786778079643: child appears to need prompt human welfare assistance."
+        }
+      },
+      {
+        "id": "<volatile>",
+        "case_id": "<volatile>",
+        "requested_by": "7fe58d0f-b295-4868-a7d2-998d2d557e88",
+        "reason": "TEST complex safeguarding needs require L2 support",
+        "status": "OPEN",
+        "handled_by": null,
+        "handled_at": "<volatile>",
+        "created_at": "<volatile>",
+        "cases": {
+          "status": "NEEDS_SUPPORT",
+          "latitude": 19.077,
+          "case_code": "NR-71EE4436BB",
+          "longitude": 72.878,
+          "created_at": "<volatile>",
+          "location_label": null,
+          "emergency_level": "URGENT",
+          "child_description": "TEST_fallback_1786778329328: child appears to need prompt human welfare assistance."
+        }
+      },
+      {
+        "id": "<volatile>",
+        "case_id": "<volatile>",
+        "requested_by": "05f93d28-a776-4ea7-8a63-d2283158c6d6",
+        "reason": "Contract fixture escalation for the L2 claim → update → resolve chain.",
+        "status": "OPEN",
+        "handled_by": null,
+        "handled_at": "<volatile>",
+        "created_at": "<volatile>",
+        "cases": {
+          "status": "VERIFIED",
+          "latitude": 19.115,
+          "case_code": "NR-CT015",
+          "longitude": 72.865,
+          "created_at": "<volatile>",
+          "location_label": "NR-CT fixture spot 15",
+          "emergency_level": "URGENT",
+          "child_description": "NR-CT contract fixture case 15: child welfare parity corpus entry."
+        }
+      }
+    ]
+  },
+  "meta": {
+    "capturedAt": "2026-11-09T13:08:42.389Z",
+    "volatileKeys": [
+      "case_id",
+      "created_at",
+      "handled_at",
+      "id"
+    ],
+    "dynamicParams": [],
+    "notes": "seed has exactly one OPEN escalation (NR-CT015)"
+  }
+}

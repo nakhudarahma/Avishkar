@@ -1,0 +1,36 @@
+{
+  "id": "post-cases-id-followup",
+  "variant": "default",
+  "method": "POST",
+  "path": "/api/cases/00000000-0000-4000-8000-00000000000f/followup",
+  "auth": "ngo",
+  "phase": "write",
+  "request": {
+    "body": {
+      "scheduled_for": "2026-12-01T10:00:00.000Z",
+      "notes": "Contract capture follow-up note.",
+      "outcome": "Pending"
+    }
+  },
+  "response": {
+    "status": 201,
+    "body": {
+      "id": "<volatile>",
+      "case_id": "<volatile>",
+      "scheduled_for": "2026-12-01T10:00:00+00:00",
+      "notes": "Contract capture follow-up note.",
+      "outcome": "Pending",
+      "created_at": "<volatile>"
+    }
+  },
+  "meta": {
+    "capturedAt": "2026-11-09T13:09:55.178Z",
+    "volatileKeys": [
+      "case_id",
+      "created_at",
+      "id"
+    ],
+    "dynamicParams": [],
+    "notes": "W36; status must be INTERVENTION|FOLLOW_UP"
+  }
+}

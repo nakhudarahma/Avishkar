@@ -9,7 +9,6 @@ import {
     User,
     Briefcase,
     Phone,
-    Lock,
     Check,
     CheckCircle2,
     ChevronsUpDown,
@@ -30,6 +29,8 @@ import {
     CommandItem,
 } from "@/components/ui/command";
 import { cn } from "@/lib/utils";
+import { api } from "@/lib/api";
+import { useRole } from "@/lib/role";
 import { getNgoSignupData, saveNgoSignupData } from "@/lib/demoStore";
 
 const TOTAL_STEPS = 5;
@@ -216,51 +217,15 @@ function OrganizationDetailsStep({ data, onChange }) {
 
 function AuthorizedPersonStep({ data, onChange }) {
     const [phoneTouched, setPhoneTouched] = useState(false);
-    const [otpSent, setOtpSent] = useState(false);
-    const [otp, setOtp] = useState("");
-    const [resendTimer, setResendTimer] = useState(0);
-
     const phoneValid = PHONE_REGEX.test(data.phone || "");
-    const phoneVerified = Boolean(data.phoneVerified);
-
-    useEffect(() => {
-        if (resendTimer === 0) return;
-        const id = setTimeout(() => setResendTimer((t) => Math.max(0, t - 1)), 1000);
-        return () => clearTimeout(id);
-    }, [resendTimer]);
 
     const update = (patch) => onChange({ ...data, ...patch });
 
     const handlePhoneChange = (e) => {
         const digits = e.target.value.replace(/\D/g, "").slice(0, 10);
-        onChange({ ...data, phone: digits, phoneVerified: false });
-        if (otpSent || data.phoneVerified) {
-            setOtpSent(false);
-            setOtp("");
-            setResendTimer(0);
-        }
-    };
-
-    const handleSendOtp = () => {
+        onChange({ ...data, phone: digits });
         setPhoneTouched(true);
-        if (!phoneValid) return;
-        setOtpSent(true);
-        setOtp("");
-        update({ phoneVerified: false });
-        setResendTimer(30);
-        toast.success("OTP sent. Enter the 6-digit code.");
     };
-
-    const handleVerifyOtp = () => {
-        if (otp.length !== 6) return;
-        // Mock: accept any 6 digits.
-        update({ phoneVerified: true });
-        toast.success("Phone number verified.");
-    };
-
-    const sendLabel =
-        otpSent && resendTimer > 0 ? `Resend in ${resendTimer}s` : otpSent ? "Resend OTP" : "Send OTP";
-    const sendDisabled = !phoneValid || (otpSent && resendTimer > 0);
 
     return (
         <div className="space-y-5">
@@ -269,7 +234,7 @@ function AuthorizedPersonStep({ data, onChange }) {
                     Authorized person
                 </h2>
                 <p className="mt-2 text-sm leading-relaxed text-secondary">
-                    Use the official email and phone of your organization.
+                    Use the official contact details of your organization representative.
                 </p>
             </div>
 
@@ -312,83 +277,29 @@ function AuthorizedPersonStep({ data, onChange }) {
                         Phone number
                     </FieldLabel>
 
-                    <div className="flex flex-col gap-2 sm:flex-row">
-                        <div className="flex flex-1 items-stretch">
-                            <span className="inline-flex items-center rounded-l-xl border border-r-0 border-border bg-accent px-3 text-sm font-medium text-secondary">
-                                +91
-                            </span>
-                            <input
-                                id="ngo-auth-phone"
-                                type="tel"
-                                inputMode="numeric"
-                                autoComplete="tel-national"
-                                value={data.phone || ""}
-                                onChange={handlePhoneChange}
-                                onBlur={() => setPhoneTouched(true)}
-                                maxLength={10}
-                                placeholder="98765 43210"
-                                data-testid="ngo-auth-phone"
-                                className="w-full rounded-r-xl border border-border bg-background px-3.5 py-2.5 text-sm tracking-wide placeholder:text-muted focus:outline-none focus:ring-2 focus:ring-primary/40"
-                            />
-                        </div>
-                        <button
-                            type="button"
-                            onClick={handleSendOtp}
-                            disabled={sendDisabled}
-                            data-testid="ngo-send-otp"
-                            className="inline-flex items-center justify-center rounded-full bg-primary px-5 py-2.5 text-sm font-medium text-primary-foreground shadow-soft transition-all duration-200 hover:-translate-y-px hover:bg-primary-hover hover:shadow-md focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 focus-visible:ring-offset-card active:translate-y-0 disabled:cursor-not-allowed disabled:opacity-50 disabled:hover:translate-y-0"
-                        >
-                            {sendLabel}
-                        </button>
+                    <div className="flex flex-1 items-stretch">
+                        <span className="inline-flex items-center rounded-l-xl border border-r-0 border-border bg-accent px-3 text-sm font-medium text-secondary">
+                            +91
+                        </span>
+                        <input
+                            id="ngo-auth-phone"
+                            type="tel"
+                            inputMode="numeric"
+                            autoComplete="tel-national"
+                            value={data.phone || ""}
+                            onChange={handlePhoneChange}
+                            onBlur={() => setPhoneTouched(true)}
+                            maxLength={10}
+                            placeholder="9876543210"
+                            data-testid="ngo-auth-phone"
+                            className="w-full rounded-r-xl border border-border bg-background px-3.5 py-2.5 text-sm tracking-wide placeholder:text-muted focus:outline-none focus:ring-2 focus:ring-primary/40"
+                        />
                     </div>
 
                     {phoneTouched && (data.phone || "").length > 0 && !phoneValid && (
                         <p className="text-xs text-emergency">Enter a valid 10-digit Indian mobile number.</p>
                     )}
-                    {phoneVerified && (
-                        <p className="flex items-center gap-1.5 text-xs font-medium text-verified">
-                            <CheckCircle2 className="h-3.5 w-3.5" />
-                            Phone number verified
-                        </p>
-                    )}
                 </div>
-
-                {otpSent && !phoneVerified && (
-                    <div className="animate-in fade-in-0 slide-in-from-top-2 space-y-2 duration-300">
-                        <FieldLabel htmlFor="ngo-otp">
-                            <Lock className="h-3.5 w-3.5 text-muted" />
-                            Enter 6-digit OTP
-                        </FieldLabel>
-                        <div className="flex flex-col gap-2 sm:flex-row">
-                            <input
-                                id="ngo-otp"
-                                type="text"
-                                inputMode="numeric"
-                                autoComplete="one-time-code"
-                                value={otp}
-                                onChange={(e) => setOtp(e.target.value.replace(/\D/g, "").slice(0, 6))}
-                                maxLength={6}
-                                placeholder="••••••"
-                                data-testid="ngo-otp-input"
-                                className="w-full flex-1 rounded-xl border border-border bg-background px-3.5 py-2.5 text-center text-lg tracking-[0.5em] placeholder:tracking-[0.5em] placeholder:text-muted focus:outline-none focus:ring-2 focus:ring-primary/40"
-                            />
-                            <button
-                                type="button"
-                                onClick={handleVerifyOtp}
-                                disabled={otp.length !== 6}
-                                data-testid="ngo-verify-otp"
-                                className="inline-flex items-center justify-center gap-2 rounded-full bg-primary px-5 py-2.5 text-sm font-medium text-primary-foreground shadow-soft transition-all duration-200 hover:-translate-y-px hover:bg-primary-hover hover:shadow-md focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 focus-visible:ring-offset-card active:translate-y-0 disabled:cursor-not-allowed disabled:opacity-50 disabled:hover:translate-y-0"
-                            >
-                                Verify
-                            </button>
-                        </div>
-                        <p className="text-[11px] text-muted">
-                            {resendTimer > 0
-                                ? `Didn't get it? You can resend in ${resendTimer}s.`
-                                : "Didn't get it? Tap Resend OTP above."}
-                        </p>
-                    </div>
-                )}
             </div>
         </div>
     );
@@ -759,7 +670,9 @@ function SafeguardingStep({ agreed, onAgreedChange, onSubmit, canSubmit }) {
 }
 
 export default function NGOSignup() {
+    const { profile } = useRole();
     const [step, setStep] = useState(1);
+    const [isSubmitting, setIsSubmitting] = useState(false);
     const [orgData, setOrgData] = useState(() => {
         const d = getNgoSignupData();
         return {
@@ -771,13 +684,29 @@ export default function NGOSignup() {
     });
     const [authData, setAuthData] = useState(() => {
         const d = getNgoSignupData();
+        const rawDigits = String(profile?.mobile || d.phone || "").replace(/\D/g, "");
+        const tenDigits = rawDigits.length === 12 && rawDigits.startsWith("91") ? rawDigits.slice(2) : rawDigits.slice(-10);
         return {
-            authorizedName: d.authorizedName,
+            authorizedName: d.authorizedName || profile?.name || "",
             designation: d.designation,
-            phone: d.phone,
-            phoneVerified: d.phoneVerified,
+            phone: tenDigits,
         };
     });
+
+    useEffect(() => {
+        if (!profile) return;
+        setAuthData((prev) => {
+            const nextName = prev.authorizedName || profile.name || "";
+            const rawDigits = String(profile.mobile || "").replace(/\D/g, "");
+            const profileTenDigits =
+                rawDigits.length === 12 && rawDigits.startsWith("91")
+                    ? rawDigits.slice(2)
+                    : rawDigits.slice(-10);
+            const nextPhone = prev.phone || profileTenDigits;
+            if (nextName === prev.authorizedName && nextPhone === prev.phone) return prev;
+            return { ...prev, authorizedName: nextName, phone: nextPhone };
+        });
+    }, [profile]);
 
     const [registrationProof, setRegistrationProof] = useState(() => getNgoSignupData().registrationProof);
     const [servicesData, setServicesData] = useState(() => {
@@ -821,8 +750,7 @@ export default function NGOSignup() {
     const step2Complete =
         Boolean(authData.authorizedName?.trim()) &&
         Boolean(authData.designation?.trim()) &&
-        PHONE_REGEX.test(authData.phone || "") &&
-        Boolean(authData.phoneVerified);
+        PHONE_REGEX.test(authData.phone || "");
 
     const step3Complete = Boolean(registrationProof && registrationProof.fileName);
 
@@ -853,18 +781,52 @@ export default function NGOSignup() {
         }
     };
 
-    const handleSubmit = () => {
-        if (!step5Complete) return;
-        // TODO: BACKEND: save NGO registration data to the server.
-        saveNgoSignupData({
-            ...orgData,
-            ...authData,
-            registrationProof,
-            ...servicesData,
-            safeguardingAgreed: true,
-        });
-        setSubmitted(true);
-        toast.success("Application submitted.");
+    const handleSubmit = async () => {
+        if (!step5Complete || isSubmitting) return;
+        setIsSubmitting(true);
+        try {
+            const contactEmail = profile?.email || "contact@organization.org";
+            const areaLabel = `${orgData.district}, ${orgData.state}`;
+            await api("/organizations", {
+                method: "POST",
+                body: JSON.stringify({
+                    organization_type: "NGO",
+                    name: orgData.ngoName.trim(),
+                    address: areaLabel,
+                    state_district: areaLabel,
+                    pin_code: "000000",
+                    official_email: contactEmail,
+                    official_contact: authData.phone.trim(),
+                    legal_details: {
+                        registration_number: orgData.registrationNumber.trim(),
+                        proof_file_name: registrationProof?.fileName || "",
+                    },
+                    authorized_rep: {
+                        name: authData.authorizedName.trim(),
+                        designation: authData.designation.trim(),
+                        email: contactEmail,
+                        phone: authData.phone.trim(),
+                        id_number: orgData.registrationNumber.trim(),
+                    },
+                    case_capabilities: servicesData.servicesProvided,
+                    response_availability: "24/7",
+                    max_response_radius: servicesData.responseRadius,
+                }),
+            });
+            saveNgoSignupData({
+                ...orgData,
+                ...authData,
+                registrationProof,
+                ...servicesData,
+                safeguardingAgreed: true,
+            });
+            setSubmitted(true);
+            toast.success("Organization application submitted for administrator verification.");
+        } catch (err) {
+            toast.error(err?.message || "Unable to submit organization registration.");
+        } finally {
+            setIsSubmitting(false);
+        }
     };
 
     const handleBack = () => {
@@ -930,7 +892,7 @@ export default function NGOSignup() {
                                         agreed={safeguardingAgreed}
                                         onAgreedChange={setSafeguardingAgreed}
                                         onSubmit={handleSubmit}
-                                        canSubmit={step5Complete}
+                                        canSubmit={step5Complete && !isSubmitting}
                                     />
                                 )}
 

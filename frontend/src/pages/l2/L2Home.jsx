@@ -1,4 +1,4 @@
-import React from "react";
+import React, { useCallback, useEffect, useState } from "react";
 import { Link, useNavigate } from "react-router-dom";
 import {
     Activity,
@@ -15,6 +15,9 @@ import StatCard from "@/components/StatCard";
 import PrivacyNote from "@/components/PrivacyNote";
 import { ToneBadge } from "@/components/StatusBadge";
 import { L2_USER, L2_STATS, L2_ACTIVE_CASES } from "@/lib/roleData";
+import { api, getAccessToken } from "@/lib/api";
+import { useRole } from "@/lib/role";
+import { useRealtimeDomain } from "@/lib/realtime";
 
 const PRIORITY_TONE = {
     urgent: "emergency",
@@ -25,6 +28,67 @@ const PRIORITY_TONE = {
 
 export default function L2Home() {
     const navigate = useNavigate();
+    const { profile, authStatus } = useRole();
+    const online = Boolean(getAccessToken());
+    const [stats, setStats] = useState(
+        online ? { active: 0, needsAttention: 0, completed: 0, responseTime: "—" } : L2_STATS,
+    );
+    const [activeCases, setActiveCases] = useState(online ? [] : L2_ACTIVE_CASES);
+    const loadL2Home = useCallback(() => {
+        if (!online) {
+            setStats(L2_STATS);
+            setActiveCases(L2_ACTIVE_CASES);
+            return undefined;
+        }
+        setStats({ active: 0, needsAttention: 0, completed: 0, responseTime: "—" });
+        setActiveCases([]);
+        if (authStatus === "loading") return undefined;
+        let active = true;
+        Promise.all([api("/dashboard/l2"), api("/escalations/mine").catch(() => [])])
+            .then(([metrics, rows]) => {
+                if (!active) return;
+                setStats({
+                    needsAttention: metrics?.open ?? 0,
+                    active: metrics?.inProgress ?? 0,
+                    completed: metrics?.resolved ?? 0,
+                    responseTime: metrics?.avgResponseMinutes != null ? `${metrics.avgResponseMinutes} min` : "—",
+                });
+                setActiveCases(
+                    (Array.isArray(rows) ? rows : [])
+                        .filter((row) => row.status === "IN_PROGRESS")
+                        .map((row) => {
+                            const c = Array.isArray(row.cases) ? row.cases[0] : row.cases;
+                            return c
+                                ? {
+                                      id: c.case_code || row.case_id,
+                                      concern: (c.child_description || "Child welfare concern").split(/[.!?]/)[0],
+                                      area: c.location_label || "Location withheld",
+                                      organization: "Pending professional routing",
+                                      priority: c.emergency_level === "IMMEDIATE" ? "urgent" : "medium",
+                                  }
+                                : null;
+                        })
+                        .filter(Boolean),
+                );
+            })
+            .catch(() => {
+                if (active) {
+                    setStats({ needsAttention: 0, active: 0, completed: 0, responseTime: "—" });
+                    setActiveCases([]);
+                }
+            });
+        return () => {
+            active = false;
+        };
+    }, [online, authStatus]);
+
+    useEffect(() => loadL2Home(), [loadL2Home, profile?.id]);
+
+    useRealtimeDomain(["escalations", "dispatch", "cases", "notifications"], loadL2Home, {
+        enabled: online && authStatus !== "loading",
+    });
+
+    const firstName = (online ? profile?.name || "Coordinator" : L2_USER.name).split(" ")[0];
 
     return (
         <div className="max-w-5xl mx-auto px-4 sm:px-6 lg:px-10 py-4 sm:py-6 lg:py-10 space-y-6 sm:space-y-10">
@@ -39,7 +103,7 @@ export default function L2Home() {
                     <span>
                         Hello,{" "}
                         <span className="text-primary">
-                            {L2_USER.name.split(" ")[0]}
+                            {firstName}
                         </span>
                     </span>
                 }
@@ -60,8 +124,8 @@ export default function L2Home() {
                             Cases needing attention
                         </div>
                         <h2 className="font-display text-xl sm:text-2xl font-semibold text-foreground mt-1">
-                            {L2_STATS.needsAttention} case
-                            {L2_STATS.needsAttention === 1 ? "" : "s"} awaiting
+                            {stats.needsAttention} case
+                            {stats.needsAttention === 1 ? "" : "s"} awaiting
                             your update
                         </h2>
                         <div className="text-sm text-secondary mt-1">
@@ -74,7 +138,7 @@ export default function L2Home() {
                         data-testid="l2-open-assistance"
                         className="inline-flex items-center gap-2 rounded-full bg-primary hover:bg-primary-hover text-primary-foreground px-4 py-2 text-sm font-medium"
                     >
-                        Open Active Assistance <ArrowRight className="h-4 w-4" />
+                        Escalations &amp; Dispatch Map <ArrowRight className="h-4 w-4" />
                     </button>
                 </div>
             </section>
@@ -95,7 +159,7 @@ export default function L2Home() {
                     }
                 />
                 <div className="rounded-2xl border border-border bg-card divide-y divide-border overflow-hidden">
-                    {L2_ACTIVE_CASES.slice(0, 3).map((c) => (
+                    {activeCases.slice(0, 3).map((c) => (
                         <Link
                             key={c.id}
                             to="/l2/assistance"
@@ -127,25 +191,25 @@ export default function L2Home() {
                 <div className="grid grid-cols-2 lg:grid-cols-4 gap-4">
                     <StatCard
                         label="Active assistance"
-                        value={L2_STATS.active}
+                        value={stats.active}
                         icon={Activity}
                         tone="primary"
                     />
                     <StatCard
                         label="Needs attention"
-                        value={L2_STATS.needsAttention}
+                        value={stats.needsAttention}
                         icon={AlertCircle}
                         tone="pending"
                     />
                     <StatCard
                         label="Completed"
-                        value={L2_STATS.completed}
+                        value={stats.completed}
                         icon={CheckCircle2}
                         tone="verified"
                     />
                     <StatCard
                         label="Avg response"
-                        value={L2_STATS.responseTime}
+                        value={stats.responseTime}
                         icon={Clock3}
                         tone="resolved"
                     />

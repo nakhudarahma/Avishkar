@@ -1,0 +1,24 @@
+{
+  "id": "patch-notifications-id-read",
+  "variant": "baseline",
+  "method": "PATCH",
+  "path": "/api/notifications/00000000-0000-4000-8000-00000000d001/read",
+  "auth": "citizen",
+  "phase": "write",
+  "request": {},
+  "response": {
+    "status": 200,
+    "body": {
+      "id": "<volatile>",
+      "read": true
+    }
+  },
+  "meta": {
+    "capturedAt": "2026-11-09T13:09:13.500Z",
+    "volatileKeys": [
+      "id"
+    ],
+    "dynamicParams": [],
+    "notes": "W10; marks the seeded unread notification read"
+  }
+}

@@ -1,0 +1,38 @@
+{
+  "id": "post-l1-register",
+  "variant": "default",
+  "method": "POST",
+  "path": "/api/l1/register",
+  "auth": "citizen",
+  "phase": "write",
+  "request": {
+    "body": {
+      "id_type": "Aadhaar",
+      "id_number": "123456789012",
+      "motivation": "Contract capture L1 application for parity testing.",
+      "availability": [
+        "Morning",
+        "Evening"
+      ],
+      "response_radius_km": 15,
+      "emergency_contact": {
+        "name": "Next of Kin",
+        "relationship": "Parent",
+        "phone": "+911111133333"
+      },
+      "code_of_conduct_accepted": true
+    }
+  },
+  "response": {
+    "status": 201,
+    "body": {
+      "message": "L1 application submitted. A coordinator will review your application."
+    }
+  },
+  "meta": {
+    "capturedAt": "2026-11-09T13:09:34.708Z",
+    "volatileKeys": [],
+    "dynamicParams": [],
+    "notes": "W22; adds PENDING pcrn_l1 row for citizen — all citizen role-sensitive calls precede this"
+  }
+}

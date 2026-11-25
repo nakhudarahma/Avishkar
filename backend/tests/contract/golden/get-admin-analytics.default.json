@@ -1,0 +1,105 @@
+{
+  "id": "get-admin-analytics",
+  "variant": "default",
+  "method": "GET",
+  "path": "/api/admin/analytics",
+  "auth": "admin",
+  "phase": "read",
+  "request": {},
+  "response": {
+    "status": 200,
+    "body": {
+      "case_statuses": [
+        [
+          "ROUTING",
+          16
+        ],
+        [
+          "SUBMITTED",
+          26
+        ],
+        [
+          "ACCEPTED",
+          46
+        ],
+        [
+          "VERIFIED",
+          39
+        ],
+        [
+          "NOT_VERIFIED",
+          82
+        ],
+        [
+          "NEEDS_SUPPORT",
+          23
+        ],
+        [
+          "ORG_PENDING",
+          55
+        ],
+        [
+          "INTERVENTION",
+          28
+        ],
+        [
+          "FOLLOW_UP",
+          88
+        ],
+        [
+          "CLOSED",
+          152
+        ],
+        [
+          "ASSIGNED",
+          24
+        ],
+        [
+          "VERIFICATION",
+          24
+        ],
+        [
+          "PENDING_ROUTING",
+          18
+        ]
+      ],
+      "assistance_types": [
+        [
+          "PCRN",
+          614
+        ],
+        [
+          "POLICE",
+          103
+        ],
+        [
+          "NGO",
+          205
+        ],
+        [
+          "HOSPITAL",
+          75
+        ]
+      ],
+      "verification_outcomes": [
+        [
+          "NEEDS_SUPPORT",
+          23
+        ],
+        [
+          "VERIFIED",
+          361
+        ],
+        [
+          "NOT_VERIFIED",
+          4
+        ]
+      ]
+    }
+  },
+  "meta": {
+    "capturedAt": "2026-11-09T13:08:03.574Z",
+    "volatileKeys": [],
+    "dynamicParams": []
+  }
+}

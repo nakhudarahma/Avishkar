@@ -1,0 +1,34 @@
+{
+  "id": "post-cases-id-intervention",
+  "variant": "default",
+  "method": "POST",
+  "path": "/api/cases/00000000-0000-4000-8000-00000000000f/intervention",
+  "auth": "ngo",
+  "phase": "write",
+  "request": {
+    "body": {
+      "notes": "Contract capture intervention note.",
+      "outcome": "Support delivered"
+    }
+  },
+  "response": {
+    "status": 201,
+    "body": {
+      "id": "<volatile>",
+      "case_id": "<volatile>",
+      "notes": "Contract capture intervention note.",
+      "outcome": "Support delivered",
+      "created_at": "<volatile>"
+    }
+  },
+  "meta": {
+    "capturedAt": "2026-11-09T13:09:53.759Z",
+    "volatileKeys": [
+      "case_id",
+      "created_at",
+      "id"
+    ],
+    "dynamicParams": [],
+    "notes": "W35; needs ACCEPTED NGO assignment (W28) + status VERIFIED|ORG_PENDING|INTERVENTION|FOLLOW_UP"
+  }
+}

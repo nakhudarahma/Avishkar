@@ -1,0 +1,56 @@
+{
+  "id": "get-analytics-intervention-displacement",
+  "variant": "default",
+  "method": "GET",
+  "path": "/api/analytics/intervention-displacement",
+  "auth": "admin",
+  "phase": "read",
+  "request": {},
+  "response": {
+    "status": 200,
+    "body": [
+      {
+        "intervention_case_id": "<volatile>",
+        "intervention_area_change": 30,
+        "nearby_area_change": 34,
+        "possible_displacement_indicator": false,
+        "note": "Analysis of intervention area vs surrounding 3x3 grid cells."
+      },
+      {
+        "intervention_case_id": "<volatile>",
+        "intervention_area_change": 16,
+        "nearby_area_change": 20,
+        "possible_displacement_indicator": false,
+        "note": "Analysis of intervention area vs surrounding 3x3 grid cells."
+      },
+      {
+        "intervention_case_id": "<volatile>",
+        "intervention_area_change": 13,
+        "nearby_area_change": 15,
+        "possible_displacement_indicator": false,
+        "note": "Analysis of intervention area vs surrounding 3x3 grid cells."
+      },
+      {
+        "intervention_case_id": "<volatile>",
+        "intervention_area_change": 8,
+        "nearby_area_change": 18,
+        "possible_displacement_indicator": false,
+        "note": "Analysis of intervention area vs surrounding 3x3 grid cells."
+      },
+      {
+        "intervention_case_id": "<volatile>",
+        "intervention_area_change": 14,
+        "nearby_area_change": 27,
+        "possible_displacement_indicator": false,
+        "note": "Analysis of intervention area vs surrounding 3x3 grid cells."
+      }
+    ]
+  },
+  "meta": {
+    "capturedAt": "2026-11-09T13:07:53.774Z",
+    "volatileKeys": [
+      "intervention_case_id"
+    ],
+    "dynamicParams": []
+  }
+}

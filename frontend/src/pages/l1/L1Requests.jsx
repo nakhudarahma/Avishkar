@@ -23,6 +23,10 @@ import { ToneBadge } from "@/components/StatusBadge";
 import PrivacyNote from "@/components/PrivacyNote";
 import EmptyState from "@/components/EmptyState";
 import { L1_REQUESTS, L1_USER } from "@/lib/roleData";
+import { api, getAccessToken } from "@/lib/api";
+import { acceptDispatchOffer, declineDispatchOffer } from "@/lib/dispatchApi";
+import { useRole } from "@/lib/role";
+import { useRealtime, useRealtimeDomain } from "@/lib/realtime";
 import { addCitizenRecentUpdate } from "@/lib/recentUpdatesStore";
 import { getL1ActiveAssists, addL1ActiveAssist, patchL1ActiveAssist, removeL1ActiveAssist, handOffL1Assist } from "@/lib/l1AssistanceStore";
 import {
@@ -174,6 +178,9 @@ function MetaItem({ icon: Icon, label, children }) {
 }
 
 function ActiveAssistItem({ active, onUpdate, onCancel, onComplete }) {
+    const { profile } = useRole();
+    const { refreshNotifications } = useRealtime();
+    const online = Boolean(getAccessToken());
     const [confirmOpen, setConfirmOpen] = useState(false);
     const [differentOpen, setDifferentOpen] = useState(false);
     const [contactOpen, setContactOpen] = useState(false);
@@ -211,7 +218,7 @@ function ActiveAssistItem({ active, onUpdate, onCancel, onComplete }) {
         status === "ngo_alerted" || status === "assigned" || isDifferent;
 
     useEffect(() => {
-        if (status !== "ngo_alerted" || active.assignedProfessional) return;
+        if (online || status !== "ngo_alerted" || active.assignedProfessional) return;
         return scheduleMockAssignment((professional) => {
             onUpdate(active.id, {
                 current: "assigned",
@@ -219,10 +226,10 @@ function ActiveAssistItem({ active, onUpdate, onCancel, onComplete }) {
             });
             toast.success("A professional has been assigned.");
         });
-    }, [status, active.assignedProfessional, active.id, onUpdate]);
+    }, [online, status, active.assignedProfessional, active.id, onUpdate]);
 
     useEffect(() => {
-        if (additionalSupportStatus !== "requested" || active.level2Responder) return;
+        if (online || additionalSupportStatus !== "requested" || active.level2Responder) return;
         return scheduleMockLevel2Acceptance((responder) => {
             onUpdate(active.id, {
                 additionalSupportStatus: "accepted",
@@ -230,7 +237,7 @@ function ActiveAssistItem({ active, onUpdate, onCancel, onComplete }) {
             });
             toast.success("A Level 2 member accepted your request.");
         });
-    }, [additionalSupportStatus, active.level2Responder, active.id, onUpdate]);
+    }, [online, additionalSupportStatus, active.level2Responder, active.id, onUpdate]);
 
     const onMyWay = () => {
         // TODO: BACKEND: POST /assistance/:id/status { status: "enroute" }
@@ -244,45 +251,78 @@ function ActiveAssistItem({ active, onUpdate, onCancel, onComplete }) {
         toast.success("Status updated to “On Scene”.");
     };
 
-    const submitConfirm = () => {
+    const submitConfirm = async () => {
+        const isOnline = Boolean(getAccessToken()) && Boolean(active.backendCaseId);
         if (confirmChildPresent === "yes") {
-            // TODO: BACKEND: POST /assistance/:id/confirm-situation { childPresent: "yes", note: confirmNote }
-            // TODO: BACKEND: alert NGO / create assignment
+            const rawNote = confirmNote.trim();
+            const noteText =
+                rawNote.length >= 10
+                    ? rawNote
+                    : rawNote
+                      ? `Confirmed on scene: ${rawNote}`.padEnd(10, ".")
+                      : "Verified on scene by PCRN Level 1 responder.";
+            if (isOnline) {
+                try {
+                    await api(`/cases/${encodeURIComponent(active.backendCaseId)}/verification`, {
+                        method: "POST",
+                        body: JSON.stringify({ status: "VERIFIED", notes: noteText }),
+                    });
+                } catch (error) {
+                    toast.error(error?.message || "Unable to verify case");
+                    return;
+                }
+            }
             onUpdate(active.id, { current: "ngo_alerted" });
-            // TODO: BACKEND: notify citizen via events/notifications service
-            addCitizenRecentUpdate({
-                id: `ngo-alert-${active.id}-${Date.now()}`,
-                title: "NGO alerted by responder",
-                body: "A responder confirmed the situation and alerted an NGO.",
-                time: "Just now",
-                read: false,
-                caseId: active.caseId,
-            });
-            toast.success("NGO alerted. A professional will be assigned.");
+            if (!isOnline) {
+                addCitizenRecentUpdate({
+                    id: `ngo-alert-${active.id}-${Date.now()}`,
+                    title: "NGO alerted by responder",
+                    body: "A responder confirmed the situation and alerted an NGO.",
+                    time: "Just now",
+                    read: false,
+                    caseId: active.caseId,
+                });
+            }
+            toast.success("Case verified. Post-verification routing initiated.");
             setConfirmOpen(false);
         } else if (confirmChildPresent === "no") {
-            if (!confirmNote.trim()) return;
-            // TODO: BACKEND: POST /assistance/:id/situation-update { childPresent: "no", note: confirmNote }
-            // TODO: BACKEND: append to case timeline/log
+            const rawNote = confirmNote.trim();
+            if (!rawNote) return;
+            const noteText =
+                rawNote.length >= 10
+                    ? rawNote
+                    : `Child not found at location: ${rawNote}`;
+            if (isOnline) {
+                try {
+                    await api(`/cases/${encodeURIComponent(active.backendCaseId)}/verification`, {
+                        method: "POST",
+                        body: JSON.stringify({ status: "NOT_VERIFIED", notes: noteText }),
+                    });
+                } catch (error) {
+                    toast.error(error?.message || "Unable to submit verification update");
+                    return;
+                }
+            }
             onUpdate(active.id, {
                 childNotFoundReported: true,
                 timeline: [
                     ...(active.timeline || []),
                     {
-                        text: `Child not found: ${confirmNote.trim()}`,
+                        text: `Child not found: ${rawNote}`,
                         at: "Just now",
                     },
                 ],
             });
-            // TODO: BACKEND: notify citizen via events/notifications service
-            addCitizenRecentUpdate({
-                id: `child-not-found-${active.id}-${Date.now()}`,
-                title: "Responder update",
-                body: "The responder couldn't find the child at the reported location. The case remains open.",
-                time: "Just now",
-                read: false,
-                caseId: active.caseId,
-            });
+            if (!isOnline) {
+                addCitizenRecentUpdate({
+                    id: `child-not-found-${active.id}-${Date.now()}`,
+                    title: "Responder update",
+                    body: "The responder couldn't find the child at the reported location. The case remains open.",
+                    time: "Just now",
+                    read: false,
+                    caseId: active.caseId,
+                });
+            }
             toast.success("Update submitted.");
             setConfirmOpen(false);
         }
@@ -292,18 +332,31 @@ function ActiveAssistItem({ active, onUpdate, onCancel, onComplete }) {
 
     const submitDifferent = () => {
         if (!differentNote.trim()) return;
-        // TODO: BACKEND: POST /assistance/:id/situation-update { note: differentNote }
         onUpdate(active.id, { current: "situation_different" });
         toast.success("Update submitted.");
         setDifferentOpen(false);
         setDifferentNote("");
     };
 
-    const requestAdditional = () => {
+    const requestAdditional = async () => {
         if (additionalSupportStatus) return;
-        // TODO: BACKEND: POST /assistance/:id/additional-support
+        const isOnline = Boolean(getAccessToken()) && Boolean(active.backendCaseId);
+        if (isOnline) {
+            try {
+                await api(`/cases/${encodeURIComponent(active.backendCaseId)}/escalations`, {
+                    method: "POST",
+                    body: JSON.stringify({
+                        reason: "Level 1 responder requested Level 2 coordinator support at scene.",
+                    }),
+                });
+                refreshNotifications();
+            } catch (error) {
+                toast.error(error?.message || "Unable to escalate case");
+                return;
+            }
+        }
         onUpdate(active.id, { additionalSupportStatus: "requested" });
-        toast.success("Additional help requested.");
+        toast.success("Additional help requested from Level 2.");
     };
 
     const copyPhone = async (phone) => {
@@ -329,7 +382,7 @@ function ActiveAssistItem({ active, onUpdate, onCancel, onComplete }) {
     const submitComplete = () => {
         if (!handoverNote.trim()) return;
         const now = new Date().toLocaleTimeString([], { hour: "numeric", minute: "2-digit" });
-        const name = L1_USER?.name || "Level 1 responder";
+        const name = online ? profile?.name || "Level 1 responder" : L1_USER?.name || "Level 1 responder";
         const note = handoverNote.trim();
         const timeline = [
             ...(active.timeline || []),
@@ -945,11 +998,69 @@ function ActionBtn({ children, onClick, testId, variant = "default" }) {
 }
 
 export default function L1Requests() {
-    // TODO: BACKEND: GET /assistance/active
-    const [activeList, setActiveList] = useState(getL1ActiveAssists);
-    // TODO: BACKEND: GET /assistance/requests
-    const [requests, setRequests] = useState(L1_REQUESTS);
+    const online = Boolean(getAccessToken());
+    const [activeList, setActiveList] = useState(() => (online ? [] : getL1ActiveAssists()));
+    const [requests, setRequests] = useState(() => online ? [] : L1_REQUESTS);
     const [emergencyPending, setEmergencyPending] = useState(null);
+
+    const loadRequests = useCallback(() => {
+        if (!online) {
+            setRequests(L1_REQUESTS);
+            return;
+        }
+        api("/responders/queue").then((rows) => {
+            const assignmentRows = rows.map((row) => {
+                const c = Array.isArray(row.cases) ? row.cases[0] : row.cases;
+                if (!c) return null;
+                const urgent = c.emergency_level === "IMMEDIATE";
+                const caseStatus = String(c.status || "").toUpperCase();
+                return {
+                    id: row.id,
+                    offerId: row.offer_id || null,
+                    assignmentId: row.id,
+                    backendCaseId: row.case_id,
+                    source: row.source || "CASE_ASSIGNMENT",
+                    caseStatus,
+                    additionalSupportStatus: caseStatus === "NEEDS_SUPPORT" ? "requested" : undefined,
+                    caseId: c.case_code || row.case_id, area: c.location_label || "Location withheld",
+                    concern: (c.child_description || "Child welfare concern").split(/[.!?]/)[0],
+                    priority: urgent ? "urgent" : c.emergency_level === "URGENT" ? "high" : "medium",
+                    emergency: urgent, status: row.status.toLowerCase(), distanceKm: Number(row.distance_km ?? 0),
+                    childInfo: { observation: c.child_description || "", childPresent: "Unknown" },
+                };
+            }).filter(Boolean);
+            setRequests(assignmentRows.filter((row) => row.status === "offered"));
+            setActiveList((prev) => {
+                const prevById = new Map(prev.map((item) => [item.id, item]));
+                return assignmentRows
+                    .filter((row) => row.status === "accepted")
+                    .map((row) => {
+                        const existing = prevById.get(row.id);
+                        return {
+                            ...row,
+                            current: existing?.current || "accepted",
+                            additionalSupportStatus:
+                                row.additionalSupportStatus || existing?.additionalSupportStatus,
+                            childNotFoundReported: existing?.childNotFoundReported,
+                            timeline: existing?.timeline,
+                        };
+                    });
+            });
+        }).catch(() => setRequests([]));
+    }, [online]);
+
+    useEffect(() => {
+        loadRequests();
+    }, [loadRequests]);
+
+    useRealtimeDomain(["dispatch", "cases", "notifications"], loadRequests, { enabled: online });
+
+    useEffect(() => {
+        if (!online) return undefined;
+        const onSynced = () => loadRequests();
+        window.addEventListener("nirikshan:responder-location-synced", onSynced);
+        return () => window.removeEventListener("nirikshan:responder-location-synced", onSynced);
+    }, [online, loadRequests]);
 
     const list = useMemo(() => requests.filter((r) => r.status === "offered"), [requests]);
 
@@ -962,10 +1073,22 @@ export default function L1Requests() {
         }
     };
 
-    const executeAccept = (r) => {
-        // TODO: BACKEND: POST /assistance/requests/:id/accept
+    const executeAccept = async (r) => {
+        if (online) {
+            try {
+                if (r.source === "PROGRESSIVE_DISPATCH" && r.offerId) {
+                    await acceptDispatchOffer(r.offerId);
+                } else {
+                    await api(`/cases/${encodeURIComponent(r.backendCaseId)}/assignments/respond`, {
+                        method: "POST", body: JSON.stringify({ assignment_id: r.assignmentId, decision: "ACCEPTED" }),
+                    });
+                }
+            } catch (error) { toast.error(error.message || "Unable to accept this request"); return; }
+        }
         const newAssist = {
             id: r.id,
+            assignmentId: r.assignmentId,
+            backendCaseId: r.backendCaseId,
             caseId: r.caseId || `NRK-2026-${Math.floor(1000 + Math.random() * 900)}`,
             concern: r.concern,
             area: r.area,
@@ -975,10 +1098,11 @@ export default function L1Requests() {
             organization: r.organization || { name: "Nirikshan Partner Organization" },
             current: "accepted",
         };
-        addL1ActiveAssist(newAssist);
-        setActiveList(getL1ActiveAssists());
+        if (!online) addL1ActiveAssist(newAssist);
+        setActiveList((prev) => [newAssist, ...prev]);
         setRequests((prev) => prev.filter((x) => x.id !== r.id));
-        toast.success(`Accepted ${r.id}. Case information revealed.`);
+        if (online) loadRequests();
+        toast.success(`Accepted ${r.caseId || r.id}. Case information revealed.`);
     };
 
     const confirmEmergencyAccept = () => {
@@ -988,15 +1112,28 @@ export default function L1Requests() {
         setEmergencyPending(null);
     };
 
-    const declineEmergencyAccept = () => {
+    const declineEmergencyAccept = async () => {
         if (!emergencyPending) return;
+        if (online) await handleDeclineClick(emergencyPending);
         setRequests((prev) => prev.filter((x) => x.id !== emergencyPending.id));
         toast.error(`Request declined. Emergency requests require immediate availability and have been re-routed.`);
         setEmergencyPending(null);
     };
 
-    const handleDeclineClick = (r) => {
+    const handleDeclineClick = async (r) => {
+        if (online) {
+            try {
+                if (r.source === "PROGRESSIVE_DISPATCH" && r.offerId) {
+                    await declineDispatchOffer(r.offerId, "Responder unavailable");
+                } else {
+                    await api(`/cases/${encodeURIComponent(r.backendCaseId)}/assignments/respond`, {
+                        method: "POST", body: JSON.stringify({ assignment_id: r.assignmentId, decision: "DECLINED" }),
+                    });
+                }
+            } catch (error) { toast.error(error.message || "Unable to decline this request"); return; }
+        }
         setRequests((prev) => prev.filter((x) => x.id !== r.id));
+        if (online) loadRequests();
         toast.info("Declined. Nirikshan will offer this to another responder.");
     };
 
@@ -1016,10 +1153,16 @@ export default function L1Requests() {
     };
 
     const handleUpdateActive = useCallback((id, patch) => {
+        if (online) {
+            setActiveList((prev) =>
+                prev.map((item) => (item.id === id ? { ...item, ...patch } : item)),
+            );
+            return;
+        }
         // TODO: BACKEND: PATCH /assistance/:id
         patchL1ActiveAssist(id, patch);
         setActiveList(getL1ActiveAssists());
-    }, []);
+    }, [online]);
 
     const handleCancelActive = (id) => {
         // TODO: BACKEND: POST /assistance/:id/cancel

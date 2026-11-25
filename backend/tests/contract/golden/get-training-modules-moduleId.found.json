@@ -1,0 +1,34 @@
+{
+  "id": "get-training-modules-moduleId",
+  "variant": "found",
+  "method": "GET",
+  "path": "/api/training/modules/00000000-0000-4000-8000-00000000f001",
+  "auth": "citizen",
+  "phase": "read",
+  "request": {},
+  "response": {
+    "status": 200,
+    "body": {
+      "id": "<volatile>",
+      "title": "NR-CT Contract Training Module",
+      "description": "Contract corpus training module used by the P0 capture harness.",
+      "content": "Module content for contract parity capture. Status transitions: pending → in_progress → completed.",
+      "role_filter": "all",
+      "duration_minutes": 15,
+      "created_at": "<volatile>",
+      "progress": {
+        "status": "pending",
+        "completed_at": "<volatile>"
+      }
+    }
+  },
+  "meta": {
+    "capturedAt": "2026-11-09T13:08:58.666Z",
+    "volatileKeys": [
+      "completed_at",
+      "created_at",
+      "id"
+    ],
+    "dynamicParams": []
+  }
+}

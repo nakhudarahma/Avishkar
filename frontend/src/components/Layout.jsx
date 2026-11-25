@@ -1,3 +1,4 @@
+import { useEffect } from "react";
 import { Link, NavLink, Outlet, useLocation, useNavigate } from "react-router-dom";
 import {
     Home as HomeIcon,
@@ -9,6 +10,7 @@ import {
     Moon,
     Sun,
     Inbox,
+    Radio,
     LifeBuoy,
     Activity,
     Briefcase,
@@ -20,6 +22,10 @@ import {
 import { cn } from "@/lib/utils";
 import { useTheme } from "@/lib/theme";
 import { useRole } from "@/lib/role";
+import { useRealtime } from "@/lib/realtime";
+import { getAccessToken } from "@/lib/api";
+import { updateResponderLocation } from "@/lib/dispatchApi";
+import { resolveBrowserGeolocation } from "@/lib/reportLocation";
 
 const NAV_CONFIG = {
     citizen: {
@@ -37,6 +43,7 @@ const NAV_CONFIG = {
         items: [
             { to: "/l1", label: "Home", icon: HomeIcon, exact: true },
             { to: "/l1/requests", label: "Requests", icon: Inbox },
+            { to: "/l1/dispatch", label: "Dispatch", icon: Radio },
             { to: "/l1/cases", label: "My Cases", icon: Folder },
             { to: "/l1/safety", label: "Safety", icon: LifeBuoy },
             { to: "/l1/profile", label: "Profile", icon: User },
@@ -58,6 +65,7 @@ const NAV_CONFIG = {
             { to: "/l3", label: "Home", icon: HomeIcon, exact: true },
             { to: "/l3/cases", label: "Assignments", icon: Briefcase },
             { to: "/l3/mycases", label: "My Cases", icon: Folder },
+            { to: "/l3/analysis", label: "Analytics", icon: BarChart3 },
             { to: "/l3/safety", label: "Safety", icon: LifeBuoy },
             { to: "/l3/profile", label: "Profile", icon: User },
         ],
@@ -120,17 +128,26 @@ function ThemeToggle() {
 
 function NotificationsButton() {
     const navigate = useNavigate();
+    const { unreadCount, connectionStatus } = useRealtime();
     return (
         <button
             type="button"
             onClick={() => navigate("/notifications")}
             data-testid="header-notifications-btn"
-            aria-label="Notifications"
+            aria-label={unreadCount > 0 ? `Notifications (${unreadCount} unread)` : "Notifications"}
+            title={`Notifications · Realtime: ${connectionStatus}`}
             className="no-min-touch relative grid place-items-center h-10 w-10 rounded-full border border-border bg-card hover:bg-primary/10 hover:border-primary/40 transition-colors"
             style={{ minHeight: "unset" }}
         >
             <Bell className="h-4 w-4 text-foreground" />
-            <span className="absolute top-2 right-2 h-2 w-2 rounded-full bg-emergency" />
+            {unreadCount > 0 && (
+                <span
+                    data-testid="header-notifications-badge"
+                    className="absolute -top-1 -right-1 min-w-[18px] h-[18px] px-1 rounded-full bg-emergency text-white text-[10px] font-bold flex items-center justify-center leading-none"
+                >
+                    {unreadCount > 99 ? "99+" : unreadCount}
+                </span>
+            )}
         </button>
     );
 }
@@ -272,8 +289,63 @@ function MobileBottomNav({ items }) {
 
 export default function Layout() {
     const location = useLocation();
-    const { role } = useRole();
+    const { role, profile, authStatus } = useRole();
     const config = NAV_CONFIG[role] ?? NAV_CONFIG.citizen;
+
+    useEffect(() => {
+        const isFieldResponder = role === "pcrn_l1" || role === "pcrn_l2";
+        const online = authStatus === "authenticated" && Boolean(getAccessToken());
+        if (!online || !isFieldResponder || !profile?.id) {
+            return undefined;
+        }
+
+        let cancelled = false;
+        const emitSyncing = (syncing) => {
+            if (!cancelled && typeof window !== "undefined") {
+                window.dispatchEvent(
+                    new CustomEvent("nirikshan:responder-location-syncing", { detail: { syncing } }),
+                );
+            }
+        };
+
+        const syncResponderGps = async () => {
+            emitSyncing(true);
+            try {
+                const res = await resolveBrowserGeolocation();
+                if (cancelled || !res?.ok) return;
+                const saved = await updateResponderLocation(
+                    res.location.latitude,
+                    res.location.longitude,
+                    {
+                        accuracyM: res.location.accuracyM ?? null,
+                        source: "GPS",
+                    },
+                );
+                if (!cancelled && typeof window !== "undefined") {
+                    window.dispatchEvent(
+                        new CustomEvent("nirikshan:responder-location-synced", { detail: saved }),
+                    );
+                }
+            } catch {
+                // Silent background GPS sync; manual controls remain available on Dispatch
+            } finally {
+                emitSyncing(false);
+            }
+        };
+
+        syncResponderGps();
+
+        const intervalId = window.setInterval(() => {
+            if (document.visibilityState === "visible") {
+                syncResponderGps();
+            }
+        }, 5 * 60 * 1000);
+
+        return () => {
+            cancelled = true;
+            window.clearInterval(intervalId);
+        };
+    }, [authStatus, profile?.id, role]);
 
     return (
         <div className="flex h-dvh overflow-hidden bg-background text-foreground">

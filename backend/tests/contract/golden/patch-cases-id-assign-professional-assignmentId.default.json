@@ -1,0 +1,41 @@
+{
+  "id": "patch-cases-id-assign-professional-assignmentId",
+  "variant": "default",
+  "method": "PATCH",
+  "path": "/api/cases/00000000-0000-4000-8000-00000000000f/assign-professional/<profAssignmentId>",
+  "auth": "ngo",
+  "phase": "write",
+  "request": {
+    "body": {
+      "notes": "Contract capture assignment update."
+    }
+  },
+  "response": {
+    "status": 200,
+    "body": {
+      "id": "<volatile>",
+      "case_id": "<volatile>",
+      "professional_user_id": "<volatile>",
+      "notes": "Contract capture assignment update.",
+      "updated_at": "<volatile>"
+    }
+  },
+  "meta": {
+    "capturedAt": "2026-11-09T13:09:45.336Z",
+    "volatileKeys": [
+      "case_id",
+      "id",
+      "professional_user_id",
+      "updated_at"
+    ],
+    "dynamicParams": [
+      {
+        "marker": "profAssignmentId",
+        "usage": [
+          "path"
+        ]
+      }
+    ],
+    "notes": "W30; PATCH on the assignment created by W29"
+  }
+}

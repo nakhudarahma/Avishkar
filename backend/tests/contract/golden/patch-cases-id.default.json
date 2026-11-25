@@ -1,0 +1,42 @@
+{
+  "id": "patch-cases-id",
+  "variant": "default",
+  "method": "PATCH",
+  "path": "/api/cases/<postedCaseId>",
+  "auth": "citizen",
+  "phase": "write",
+  "request": {
+    "body": {
+      "location_label": "NR-CT harness spot edited",
+      "emergency_level": "IMMEDIATE"
+    }
+  },
+  "response": {
+    "status": 200,
+    "body": {
+      "id": "<volatile>",
+      "case_code": "NR-BE496FEAF8",
+      "status": "ROUTING",
+      "child_description": "NR-CT contract harness report: child needs immediate welfare support.",
+      "location_label": "NR-CT harness spot edited",
+      "emergency_level": "IMMEDIATE",
+      "updated_at": "<volatile>"
+    }
+  },
+  "meta": {
+    "capturedAt": "2026-11-09T13:09:03.343Z",
+    "volatileKeys": [
+      "id",
+      "updated_at"
+    ],
+    "dynamicParams": [
+      {
+        "marker": "postedCaseId",
+        "usage": [
+          "path"
+        ]
+      }
+    ],
+    "notes": "W2; citizen owner edit while status is PENDING_ROUTING|ROUTING"
+  }
+}

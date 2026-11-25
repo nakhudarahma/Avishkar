@@ -1,0 +1,21 @@
+{
+  "id": "get-organizations-orgId-professionals",
+  "variant": "forbidden",
+  "method": "GET",
+  "path": "/api/organizations/f5ad62a2-6e4b-44ac-848b-fb3e7ee1e634/professionals",
+  "auth": "citizen",
+  "phase": "read",
+  "request": {},
+  "response": {
+    "status": 403,
+    "body": {
+      "error": "Insufficient permissions"
+    }
+  },
+  "meta": {
+    "capturedAt": "2026-11-09T13:08:50.868Z",
+    "volatileKeys": [],
+    "dynamicParams": [],
+    "notes": "non-member → 403"
+  }
+}

@@ -1,0 +1,30 @@
+{
+  "id": "post-escalations-id-update",
+  "variant": "default",
+  "method": "POST",
+  "path": "/api/escalations/00000000-0000-4000-8000-00000000e001/update",
+  "auth": "pcrn2",
+  "phase": "write",
+  "request": {
+    "body": {
+      "notes": "Contract capture L2 update note."
+    }
+  },
+  "response": {
+    "status": 200,
+    "body": {
+      "escalation_id": "<volatile>",
+      "case_id": "<volatile>",
+      "update": "recorded"
+    }
+  },
+  "meta": {
+    "capturedAt": "2026-11-09T13:09:49.171Z",
+    "volatileKeys": [
+      "case_id",
+      "escalation_id"
+    ],
+    "dynamicParams": [],
+    "notes": "W32; requires handled_by=me AND IN_PROGRESS"
+  }
+}

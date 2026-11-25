@@ -1,0 +1,31 @@
+{
+  "id": "post-escalations-id-resolve",
+  "variant": "default",
+  "method": "POST",
+  "path": "/api/escalations/00000000-0000-4000-8000-00000000e001/resolve",
+  "auth": "pcrn2",
+  "phase": "write",
+  "request": {
+    "body": {
+      "resolution": "VERIFIED",
+      "notes": "Contract capture L2 resolution."
+    }
+  },
+  "response": {
+    "status": 200,
+    "body": {
+      "escalation_id": "<volatile>",
+      "case_id": "<volatile>",
+      "resolution": "VERIFIED"
+    }
+  },
+  "meta": {
+    "capturedAt": "2026-11-09T13:09:52.230Z",
+    "volatileKeys": [
+      "case_id",
+      "escalation_id"
+    ],
+    "dynamicParams": [],
+    "notes": "W34; sets escalation RESOLVED and case VERIFIED"
+  }
+}

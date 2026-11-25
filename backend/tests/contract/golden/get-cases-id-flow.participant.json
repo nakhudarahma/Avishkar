@@ -1,0 +1,22 @@
+{
+  "id": "get-cases-id-flow",
+  "variant": "participant",
+  "method": "GET",
+  "path": "/api/cases/00000000-0000-4000-8000-000000000001/flow",
+  "auth": "citizen",
+  "phase": "read",
+  "request": {},
+  "response": {
+    "status": 200,
+    "body": {
+      "flow": [],
+      "current": "l1",
+      "updates": []
+    }
+  },
+  "meta": {
+    "capturedAt": "2026-11-09T13:08:21.235Z",
+    "volatileKeys": [],
+    "dynamicParams": []
+  }
+}

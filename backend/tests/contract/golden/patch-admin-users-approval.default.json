@@ -1,0 +1,34 @@
+{
+  "id": "patch-admin-users-approval",
+  "variant": "default",
+  "method": "PATCH",
+  "path": "/api/admin/users/05f93d28-a776-4ea7-8a63-d2283158c6d6/approval",
+  "auth": "admin",
+  "phase": "write",
+  "request": {
+    "body": {
+      "role": "pcrn_l2",
+      "approval_status": "APPROVED",
+      "is_active": true
+    }
+  },
+  "response": {
+    "status": 200,
+    "body": {
+      "user_id": "<volatile>",
+      "role": "pcrn_l2",
+      "is_active": true,
+      "approval_status": "APPROVED",
+      "approved_at": "<volatile>"
+    }
+  },
+  "meta": {
+    "capturedAt": "2026-11-09T13:09:37.346Z",
+    "volatileKeys": [
+      "approved_at",
+      "user_id"
+    ],
+    "dynamicParams": [],
+    "notes": "W24; row created by W23 (PENDING) → UPDATE matches"
+  }
+}

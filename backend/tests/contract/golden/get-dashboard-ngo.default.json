@@ -1,0 +1,28 @@
+{
+  "id": "get-dashboard-ngo",
+  "variant": "default",
+  "method": "GET",
+  "path": "/api/dashboard/ngo",
+  "auth": "ngo",
+  "phase": "read",
+  "request": {},
+  "response": {
+    "status": 200,
+    "body": {
+      "newReferrals": 205,
+      "active": 78,
+      "needsAttention": 0,
+      "completedThisMonth": 2,
+      "completedAllTime": 144,
+      "avgResponse": "<volatile>",
+      "areasServed": []
+    }
+  },
+  "meta": {
+    "capturedAt": "2026-11-09T13:08:40.838Z",
+    "volatileKeys": [
+      "avgResponse"
+    ],
+    "dynamicParams": []
+  }
+}

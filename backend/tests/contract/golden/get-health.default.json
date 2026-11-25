@@ -1,0 +1,24 @@
+{
+  "id": "get-health",
+  "variant": "default",
+  "method": "GET",
+  "path": "/api/health",
+  "auth": "public",
+  "phase": "auth",
+  "request": {},
+  "response": {
+    "status": 200,
+    "body": {
+      "ok": true,
+      "service": "nirikshan-api",
+      "timestamp": "<volatile>"
+    }
+  },
+  "meta": {
+    "capturedAt": "2026-11-09T13:07:39.967Z",
+    "volatileKeys": [
+      "timestamp"
+    ],
+    "dynamicParams": []
+  }
+}

@@ -1,0 +1,231 @@
+{
+  "id": "get-admin-users",
+  "variant": "default",
+  "method": "GET",
+  "path": "/api/admin/users",
+  "auth": "admin",
+  "phase": "read",
+  "request": {},
+  "response": {
+    "status": 200,
+    "body": [
+      {
+        "user_id": "<volatile>",
+        "role": "police",
+        "is_active": true,
+        "approval_status": "APPROVED",
+        "approved_by": null,
+        "approved_at": "<volatile>",
+        "created_at": "<volatile>"
+      },
+      {
+        "user_id": "<volatile>",
+        "role": "hospital",
+        "is_active": true,
+        "approval_status": "APPROVED",
+        "approved_by": null,
+        "approved_at": "<volatile>",
+        "created_at": "<volatile>"
+      },
+      {
+        "user_id": "<volatile>",
+        "role": "ngo",
+        "is_active": true,
+        "approval_status": "APPROVED",
+        "approved_by": null,
+        "approved_at": "<volatile>",
+        "created_at": "<volatile>"
+      },
+      {
+        "user_id": "<volatile>",
+        "role": "pcrn_l2",
+        "is_active": true,
+        "approval_status": "APPROVED",
+        "approved_by": null,
+        "approved_at": "<volatile>",
+        "created_at": "<volatile>"
+      },
+      {
+        "user_id": "<volatile>",
+        "role": "police",
+        "is_active": true,
+        "approval_status": "APPROVED",
+        "approved_by": null,
+        "approved_at": "<volatile>",
+        "created_at": "<volatile>"
+      },
+      {
+        "user_id": "<volatile>",
+        "role": "hospital",
+        "is_active": true,
+        "approval_status": "APPROVED",
+        "approved_by": null,
+        "approved_at": "<volatile>",
+        "created_at": "<volatile>"
+      },
+      {
+        "user_id": "<volatile>",
+        "role": "ngo",
+        "is_active": true,
+        "approval_status": "APPROVED",
+        "approved_by": null,
+        "approved_at": "<volatile>",
+        "created_at": "<volatile>"
+      },
+      {
+        "user_id": "<volatile>",
+        "role": "pcrn_l1",
+        "is_active": true,
+        "approval_status": "APPROVED",
+        "approved_by": null,
+        "approved_at": "<volatile>",
+        "created_at": "<volatile>"
+      },
+      {
+        "user_id": "<volatile>",
+        "role": "pcrn_l1",
+        "is_active": true,
+        "approval_status": "APPROVED",
+        "approved_by": null,
+        "approved_at": "<volatile>",
+        "created_at": "<volatile>"
+      },
+      {
+        "user_id": "<volatile>",
+        "role": "pcrn_l1",
+        "is_active": true,
+        "approval_status": "APPROVED",
+        "approved_by": null,
+        "approved_at": "<volatile>",
+        "created_at": "<volatile>"
+      },
+      {
+        "user_id": "<volatile>",
+        "role": "pcrn_l1",
+        "is_active": true,
+        "approval_status": "APPROVED",
+        "approved_by": null,
+        "approved_at": "<volatile>",
+        "created_at": "<volatile>"
+      },
+      {
+        "user_id": "<volatile>",
+        "role": "pcrn_l2",
+        "is_active": true,
+        "approval_status": "APPROVED",
+        "approved_by": null,
+        "approved_at": "<volatile>",
+        "created_at": "<volatile>"
+      },
+      {
+        "user_id": "<volatile>",
+        "role": "pcrn_l1",
+        "is_active": true,
+        "approval_status": "APPROVED",
+        "approved_by": null,
+        "approved_at": "<volatile>",
+        "created_at": "<volatile>"
+      },
+      {
+        "user_id": "<volatile>",
+        "role": "pcrn_l1",
+        "is_active": true,
+        "approval_status": "APPROVED",
+        "approved_by": null,
+        "approved_at": "<volatile>",
+        "created_at": "<volatile>"
+      },
+      {
+        "user_id": "<volatile>",
+        "role": "citizen",
+        "is_active": true,
+        "approval_status": "APPROVED",
+        "approved_by": null,
+        "approved_at": "<volatile>",
+        "created_at": "<volatile>"
+      },
+      {
+        "user_id": "<volatile>",
+        "role": "citizen",
+        "is_active": true,
+        "approval_status": "APPROVED",
+        "approved_by": null,
+        "approved_at": "<volatile>",
+        "created_at": "<volatile>"
+      },
+      {
+        "user_id": "<volatile>",
+        "role": "citizen",
+        "is_active": true,
+        "approval_status": "APPROVED",
+        "approved_by": null,
+        "approved_at": "<volatile>",
+        "created_at": "<volatile>"
+      },
+      {
+        "user_id": "<volatile>",
+        "role": "admin",
+        "is_active": true,
+        "approval_status": "APPROVED",
+        "approved_by": null,
+        "approved_at": "<volatile>",
+        "created_at": "<volatile>"
+      },
+      {
+        "user_id": "<volatile>",
+        "role": "citizen",
+        "is_active": true,
+        "approval_status": "APPROVED",
+        "approved_by": null,
+        "approved_at": "<volatile>",
+        "created_at": "<volatile>"
+      },
+      {
+        "user_id": "<volatile>",
+        "role": "citizen",
+        "is_active": true,
+        "approval_status": "APPROVED",
+        "approved_by": null,
+        "approved_at": "<volatile>",
+        "created_at": "<volatile>"
+      },
+      {
+        "user_id": "<volatile>",
+        "role": "citizen",
+        "is_active": true,
+        "approval_status": "APPROVED",
+        "approved_by": null,
+        "approved_at": "<volatile>",
+        "created_at": "<volatile>"
+      },
+      {
+        "user_id": "<volatile>",
+        "role": "citizen",
+        "is_active": true,
+        "approval_status": "APPROVED",
+        "approved_by": null,
+        "approved_at": "<volatile>",
+        "created_at": "<volatile>"
+      },
+      {
+        "user_id": "<volatile>",
+        "role": "citizen",
+        "is_active": true,
+        "approval_status": "APPROVED",
+        "approved_by": null,
+        "approved_at": "<volatile>",
+        "created_at": "<volatile>"
+      }
+    ]
+  },
+  "meta": {
+    "capturedAt": "2026-11-09T13:08:08.033Z",
+    "volatileKeys": [
+      "approved_at",
+      "created_at",
+      "user_id"
+    ],
+    "dynamicParams": [],
+    "notes": "register users are created in the write phase so this stays seed-pure"
+  }
+}

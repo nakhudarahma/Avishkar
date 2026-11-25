@@ -1,0 +1,34 @@
+{
+  "id": "get-admin-audit-logs",
+  "variant": "default",
+  "method": "GET",
+  "path": "/api/admin/audit-logs",
+  "auth": "admin",
+  "phase": "read",
+  "request": {},
+  "response": {
+    "status": 200,
+    "body": [
+      {
+        "id": "<volatile>",
+        "actor_id": "<volatile>",
+        "action": "CONTRACT_BASELINE",
+        "entity_type": "contract",
+        "entity_id": "<volatile>",
+        "metadata": {},
+        "created_at": "<volatile>"
+      }
+    ]
+  },
+  "meta": {
+    "capturedAt": "2026-11-09T13:08:04.669Z",
+    "volatileKeys": [
+      "actor_id",
+      "created_at",
+      "entity_id",
+      "id"
+    ],
+    "dynamicParams": [],
+    "notes": "read phase runs before any write → only the CONTRACT_BASELINE row"
+  }
+}

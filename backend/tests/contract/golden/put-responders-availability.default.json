@@ -1,0 +1,34 @@
+{
+  "id": "put-responders-availability",
+  "variant": "default",
+  "method": "PUT",
+  "path": "/api/responders/availability",
+  "auth": "pcrn1",
+  "phase": "write",
+  "request": {
+    "body": {
+      "starts_at": "2026-03-01T00:00:00.000Z",
+      "ends_at": "2026-03-31T23:59:59.000Z",
+      "available": false
+    }
+  },
+  "response": {
+    "status": 201,
+    "body": {
+      "id": "<volatile>",
+      "starts_at": "<volatile>",
+      "ends_at": "<volatile>",
+      "available": false
+    }
+  },
+  "meta": {
+    "capturedAt": "2026-11-09T13:09:25.782Z",
+    "volatileKeys": [
+      "ends_at",
+      "id",
+      "starts_at"
+    ],
+    "dynamicParams": [],
+    "notes": "W17; INSERT per call (not upsert); available:false avoids rerouteStuck"
+  }
+}

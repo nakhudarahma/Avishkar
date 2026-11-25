@@ -1,0 +1,21 @@
+{
+  "id": "post-escalations-id-claim",
+  "variant": "conflict",
+  "method": "POST",
+  "path": "/api/escalations/00000000-0000-4000-8000-00000000e001/claim",
+  "auth": "pcrn2",
+  "phase": "write",
+  "request": {},
+  "response": {
+    "status": 409,
+    "body": {
+      "error": "Escalation is no longer available or already claimed"
+    }
+  },
+  "meta": {
+    "capturedAt": "2026-11-09T13:09:47.920Z",
+    "volatileKeys": [],
+    "dynamicParams": [],
+    "notes": "W31; second claim → 409 Escalation is no longer available or already claimed"
+  }
+}

@@ -1,0 +1,21 @@
+{
+  "id": "get-cases-id-verification-evidence",
+  "variant": "forbidden",
+  "method": "GET",
+  "path": "/api/cases/00000000-0000-4000-8000-00000000000e/verification-evidence",
+  "auth": "ngo",
+  "phase": "read",
+  "request": {},
+  "response": {
+    "status": 403,
+    "body": {
+      "error": "Insufficient permissions"
+    }
+  },
+  "meta": {
+    "capturedAt": "2026-11-09T13:08:25.436Z",
+    "volatileKeys": [],
+    "dynamicParams": [],
+    "notes": "role guard pcrn_l1|pcrn_l2|admin → 403"
+  }
+}

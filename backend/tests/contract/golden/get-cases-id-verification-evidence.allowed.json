@@ -1,0 +1,18 @@
+{
+  "id": "get-cases-id-verification-evidence",
+  "variant": "allowed",
+  "method": "GET",
+  "path": "/api/cases/00000000-0000-4000-8000-00000000000e/verification-evidence",
+  "auth": "pcrn1",
+  "phase": "read",
+  "request": {},
+  "response": {
+    "status": 200,
+    "body": []
+  },
+  "meta": {
+    "capturedAt": "2026-11-09T13:08:24.594Z",
+    "volatileKeys": [],
+    "dynamicParams": []
+  }
+}

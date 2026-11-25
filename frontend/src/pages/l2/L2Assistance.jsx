@@ -1,5 +1,6 @@
 import ModalPortal from "@/components/ModalPortal";
 import React, { useCallback, useEffect, useMemo, useState } from "react";
+import { useSearchParams } from "react-router-dom";
 import { toast } from "sonner";
 import {
     Activity,
@@ -16,15 +17,23 @@ import {
     AlertTriangle,
     ChevronDown,
     ChevronRight,
+    MapPin,
+    Radio,
 } from "lucide-react";
 import { PageHeader, SectionHeader } from "@/components/SectionHeader";
 import { ToneBadge } from "@/components/StatusBadge";
 import PrivacyNote from "@/components/PrivacyNote";
 import EmptyState from "@/components/EmptyState";
+import DispatchMap from "@/components/dispatch/DispatchMap";
 import { L2_REQUESTS, L2_USER } from "@/lib/roleData";
 import { scheduleMockAssignment } from "@/lib/mockAssignmentStore";
 import { getL2ActiveCases, getL2ResolvedCases, patchL2Case, addL2Case, removeL2Case } from "@/lib/l2ActiveCasesStore";
 import { cn } from "@/lib/utils";
+import { api, getAccessToken } from "@/lib/api";
+import { useRealtime, useRealtimeDomain } from "@/lib/realtime";
+import { useRole } from "@/lib/role";
+import { fetchL2EscalationData, getProgressiveDispatchApiStatus } from "@/lib/dispatchApi";
+import { parseCoordinate, isValidCoordinates, formatCoordinates } from "@/lib/geo";
 
 const PRIORITY_TONE = {
     urgent: "emergency",
@@ -42,6 +51,56 @@ const FLOW = [
 ];
 
 const PRIORITY_RANK = { urgent: 0, high: 1, medium: 2, low: 3 };
+
+function mapEscalation(row) {
+    const c = Array.isArray(row.cases) ? row.cases[0] : row.cases;
+    if (!c) return null;
+    const summary = row.dispatch_summary || null;
+    const emergency = c.emergency_level === "IMMEDIATE";
+    const status = row.status === "IN_PROGRESS" ? "accepted" : row.status === "RESOLVED" ? "returned" : "offered";
+    return {
+        id: c.case_code || row.case_id,
+        backendCaseId: row.case_id,
+        escalationId: row.id,
+        dispatchId: summary?.dispatch_id || row.dispatch_request_id || null,
+        area: c.location_label || "Location withheld",
+        latitude: parseCoordinate(c.latitude),
+        longitude: parseCoordinate(c.longitude),
+        caseStatus: c.status || "ESCALATED",
+        escalationStatus: row.status || "OPEN",
+        escalationReason: row.reason || "Escalated to PCRN Level 2",
+        escalationSource:
+            summary?.escalation_source ||
+            row.escalation_source ||
+            (row.dispatch_request_id ? "Progressive L1 Dispatch Exhaustion" : "PCRN L1 / Escalation queue"),
+        dispatchStatus: summary?.status || row.dispatch_status || "ESCALATED_L2",
+        currentRadiusM: summary?.current_radius_m ?? null,
+        maxRadiusM: summary?.max_radius_m ?? null,
+        previousDispatchAttempts: Array.isArray(summary?.attempts)
+            ? summary.attempts
+            : Array.isArray(row.previous_dispatch_attempts)
+              ? row.previous_dispatch_attempts
+              : [],
+        note: row.reason || "",
+        createdAt: row.created_at,
+        concern: (c.child_description || row.reason || "Child welfare concern").split(/[.!?]/)[0],
+        priority: emergency ? "urgent" : c.emergency_level === "URGENT" ? "high" : "medium",
+        emergency,
+        status: status === "offered" ? "accepted" : status,
+        l2AssistanceCompleted: status === "returned",
+        organization: "Pending professional routing",
+        childPresent: "Unknown",
+        ngoAlertedByL1: false,
+        l2Confirmed: false,
+        waitingMinutes: Math.max(0, Math.floor((Date.now() - new Date(row.created_at).getTime()) / 60000)),
+        lastActivityMinutesAgo: 0,
+        stepInfo: {},
+        timeline: [
+            ...(row.reason ? [{ source: "l1", actor: "Level 1 responder", at: new Date(row.created_at).toLocaleString("en-IN"), text: row.reason }] : []),
+            ...(c.case_status_history || []).map((event) => ({ source: "backend", actor: "Responder", at: new Date(event.created_at).toLocaleString("en-IN"), text: event.note || event.status })),
+        ],
+    };
+}
 
 function formatWaiting(minutes) {
     const m = Number.isFinite(minutes) ? Math.max(0, minutes) : 0;
@@ -177,6 +236,8 @@ function IncomingRequestCard({ request, onAccept, onDecline }) {
 }
 
 function CaseRow({ item, onUpdate, onComplete, onCancel }) {
+    const { profile } = useRole();
+    const online = Boolean(getAccessToken());
     const [confirmOpen, setConfirmOpen] = useState(false);
     const [situationOpen, setSituationOpen] = useState(false);
     const [contactOpen, setContactOpen] = useState(false);
@@ -222,7 +283,7 @@ function CaseRow({ item, onUpdate, onComplete, onCancel }) {
     };
 
     useEffect(() => {
-        if (status !== "ngo_alerted" || assignedProfessional) return;
+        if (getAccessToken() || status !== "ngo_alerted" || assignedProfessional) return;
         // TODO: BACKEND: replace mock timer with real assignment event/API poll.
         return scheduleMockAssignment((professional) => {
             onUpdate(item.id, {
@@ -309,7 +370,7 @@ function CaseRow({ item, onUpdate, onComplete, onCancel }) {
         if (!outcomeNote.trim()) return;
         const now = new Date().toLocaleTimeString([], { hour: "numeric", minute: "2-digit" });
         const handoverNote = outcomeNote.trim();
-        const l2Name = L2_USER?.name || "Level 2 responder";
+        const l2Name = online ? profile?.name || "Level 2 responder" : L2_USER?.name || "Level 2 responder";
         const timeline = [
             ...(item.timeline || []),
             { text: `${l2Name} (L2) completed their assistance · ${now} — ${handoverNote}`, at: now, actor: `${l2Name} (L2)` },
@@ -938,16 +999,47 @@ function CompletedCaseRow({ item }) {
 }
 
 export default function L2Assistance() {
-    // TODO: BACKEND: GET /l2/cases/active
-    const [cases, setCases] = useState(getL2ActiveCases);
-    // TODO: BACKEND: GET /l2/requests/incoming
-    const [incomingRequests, setIncomingRequests] = useState(L2_REQUESTS);
+    const [searchParams] = useSearchParams();
+    const focusCaseId = searchParams.get("caseId") || "";
+    const online = Boolean(getAccessToken());
+    const [cases, setCases] = useState(() => online ? [] : getL2ActiveCases());
+    const [incomingRequests, setIncomingRequests] = useState(() => online ? [] : L2_REQUESTS);
     const [emergencyPending, setEmergencyPending] = useState(null);
+    const [selectedEscalationId, setSelectedEscalationId] = useState("");
     const activeCases = useMemo(() => cases.filter((c) => !c.l2AssistanceCompleted), [cases]);
     const completedByMe = useMemo(() => cases.filter((c) => c.l2AssistanceCompleted), [cases]);
     const sortedCases = useMemo(() => sortCases(activeCases), [activeCases]);
+    const escalationOverviewItems = useMemo(() => {
+        const seen = new Set();
+        const combined = [];
+        for (const item of [...incomingRequests, ...activeCases]) {
+            if (!item || seen.has(item.id)) continue;
+            seen.add(item.id);
+            combined.push(item);
+        }
+        return combined;
+    }, [incomingRequests, activeCases]);
+    const selectedEscalation = useMemo(
+        () =>
+            escalationOverviewItems.find((item) => item.id === selectedEscalationId) ||
+            escalationOverviewItems[0] ||
+            null,
+        [escalationOverviewItems, selectedEscalationId],
+    );
+    const isSelectedIncoming = Boolean(
+        selectedEscalation && incomingRequests.some((item) => item.id === selectedEscalation.id),
+    );
+    const dispatchApiStatus = useMemo(() => getProgressiveDispatchApiStatus(), []);
 
     const syncCases = useCallback(() => {
+        if (online) {
+            fetchL2EscalationData().then(({ mine, queue }) => {
+                const mappedMine = mine.map(mapEscalation).filter(Boolean);
+                setCases(mappedMine);
+                setIncomingRequests(queue.map(mapEscalation).filter(Boolean));
+            }).catch(() => { setCases([]); setIncomingRequests([]); });
+            return;
+        }
         setCases(getL2ActiveCases());
         // If verdict arrives before L2 has handed off, toast on the active card context and move case straight to Completed.
         // TODO: BACKEND: subscribe to outcome-confirmed events from server instead of in-memory demo events.
@@ -958,7 +1050,7 @@ export default function L2Assistance() {
                 patchL2Case(c.id, { outcomeToastPending: false });
             }
         });
-    }, []);
+    }, [online]);
 
     useEffect(() => {
         syncCases();
@@ -968,6 +1060,21 @@ export default function L2Assistance() {
             window.removeEventListener("nirikshan:l2-cases-updated", onUpdate);
         };
     }, [syncCases]);
+
+    const { connectionStatus, refreshNotifications } = useRealtime();
+    useRealtimeDomain(["escalations", "dispatch", "cases", "notifications"], syncCases, {
+        enabled: online,
+    });
+
+    useEffect(() => {
+        if (!focusCaseId || escalationOverviewItems.length === 0) return;
+        const match = escalationOverviewItems.find(
+            (item) => item.backendCaseId === focusCaseId || item.id === focusCaseId,
+        );
+        if (match) {
+            setSelectedEscalationId(match.id);
+        }
+    }, [focusCaseId, escalationOverviewItems]);
 
     const handleAcceptRequest = (r) => {
         const isEmergency = r.priority === "urgent" || r.emergency;
@@ -979,7 +1086,13 @@ export default function L2Assistance() {
     };
 
     const executeAccept = (r) => {
-        // TODO: BACKEND: POST /l2/requests/:id/accept
+        if (online) {
+            api(`/escalations/${encodeURIComponent(r.escalationId)}/claim`, { method: "POST", body: JSON.stringify({}) })
+                .then(() => Promise.all([syncCases(), refreshNotifications()]))
+                .then(() => toast.success(`Accepted escalation for ${r.id}.`))
+                .catch((error) => toast.error(error.message || "Unable to claim escalation"));
+            return;
+        }
         const newCase = {
             // TODO: BACKEND: map accepted escalation to case payload from server.
             id: r.id,
@@ -1015,29 +1128,64 @@ export default function L2Assistance() {
 
     const declineEmergencyAccept = () => {
         if (!emergencyPending) return;
+        if (online) {
+            handleDeclineRequest(emergencyPending);
+            setEmergencyPending(null);
+            return;
+        }
         setIncomingRequests((prev) => prev.filter((x) => x.id !== emergencyPending.id));
         toast.error(`Request declined. Emergency cases require immediate dispatch and have been re-routed.`);
         setEmergencyPending(null);
     };
 
     const handleDeclineRequest = (r) => {
+        if (online) {
+            api(`/escalations/${encodeURIComponent(r.escalationId)}/decline`, { method: "POST", body: JSON.stringify({}) })
+                .then(() => {
+                    setIncomingRequests((prev) => prev.filter((x) => x.id !== r.id));
+                    refreshNotifications();
+                    toast.info(`Escalation ${r.id} hidden from your queue. Other coordinators can still claim it.`);
+                })
+                .catch((error) => toast.error(error.message || "Unable to decline escalation"));
+            return;
+        }
         setIncomingRequests((prev) => prev.filter((x) => x.id !== r.id));
         toast.info(`Escalation request ${r.id} declined.`);
     };
 
     const handleUpdateCase = useCallback((id, patch) => {
-        // TODO: BACKEND: PATCH /l2/cases/:id
+        if (online) {
+            const item = cases.find((entry) => entry.id === id);
+            const note = patch.timeline?.at?.(-1)?.text || `Level 2 status update: ${patch.status || "updated"}`;
+            api(`/escalations/${encodeURIComponent(item?.escalationId)}/update`, { method: "POST", body: JSON.stringify({ notes: note }) })
+                .then(() => setCases((prev) => prev.map((entry) => entry.id === id ? { ...entry, ...patch } : entry)))
+                .catch((error) => toast.error(error.message || "Unable to save update"));
+            return;
+        }
         patchL2Case(id, patch);
         setCases(getL2ActiveCases());
-    }, []);
+    }, [online, cases]);
 
     const handleComplete = (item, patch) => {
-        // TODO: BACKEND: only the Level 3 professional / NGO can resolve the case.
+        if (online) {
+            const resolution = item.l2Confirmed ? "VERIFIED" : "RETURNED_TO_L1";
+            api(`/escalations/${encodeURIComponent(item.escalationId)}/resolve`, {
+                method: "POST", body: JSON.stringify({ resolution, notes: patch.l2HandoverNote || "Level 2 handover complete." }),
+            }).then(() => syncCases()).then(() => toast.success("Escalation handed off."))
+                .catch((error) => toast.error(error.message || "Unable to hand off escalation"));
+            return;
+        }
         patchL2Case(item.id, patch);
         setCases(getL2ActiveCases());
     };
 
     const handleCancelCase = (item) => {
+        if (online) {
+            api(`/escalations/${encodeURIComponent(item.escalationId)}/resolve`, {
+                method: "POST", body: JSON.stringify({ resolution: "RETURNED_TO_L1", notes: "Level 2 returned the escalation for further Level 1 review." }),
+            }).then(() => syncCases()).catch((error) => toast.error(error.message || "Unable to return escalation"));
+            return;
+        }
         // TODO: BACKEND: POST /l2/cases/:id/cancel-assistance and reissue escalation to nearby Level 2 responders.
         removeL2Case(item.id);
         setCases(getL2ActiveCases());
@@ -1062,7 +1210,225 @@ export default function L2Assistance() {
                 eyebrow="Level 2"
                 title="Active Assistance"
                 description="Cases escalated to you by Level 1 responders. You can accept multiple requests at a time. Emergency cases require immediate availability."
+                right={
+                    online ? (
+                        <ToneBadge
+                            tone={
+                                connectionStatus === "connected"
+                                    ? "verified"
+                                    : connectionStatus === "fallback_polling"
+                                      ? "pending"
+                                      : "muted"
+                            }
+                            data-testid="l2-realtime-status"
+                        >
+                            {connectionStatus === "connected"
+                                ? "Live"
+                                : connectionStatus === "fallback_polling"
+                                  ? "Auto-refresh fallback"
+                                  : "Syncing…"}
+                        </ToneBadge>
+                    ) : null
+                }
             />
+
+            {/* Escalated Dispatch Overview & Interactive Map */}
+            <section
+                data-testid="l2-dispatch-overview"
+                className="rounded-2xl border border-border bg-card p-5 sm:p-6 space-y-5"
+            >
+                <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+                    <div>
+                        <div className="inline-flex items-center gap-2 text-[11px] font-semibold uppercase tracking-wider text-primary">
+                            <Radio className="h-3.5 w-3.5" />
+                            <span>Escalated Dispatch Map</span>
+                        </div>
+                        <h2 className="font-display text-lg font-semibold text-foreground mt-1">
+                            Escalation Location & L1 Handover Context
+                        </h2>
+                        <p className="text-xs text-muted mt-0.5">
+                            {dispatchApiStatus.message}
+                        </p>
+                    </div>
+                    {escalationOverviewItems.length > 0 && (
+                        <div className="shrink-0">
+                            <label htmlFor="l2-escalation-select" className="sr-only">
+                                Select escalated case
+                            </label>
+                            <select
+                                id="l2-escalation-select"
+                                data-testid="l2-escalation-select"
+                                value={selectedEscalation?.id || ""}
+                                onChange={(e) => setSelectedEscalationId(e.target.value)}
+                                className="h-9 rounded-xl border border-border bg-background px-3 text-xs font-medium text-foreground focus:outline-none focus:ring-2 focus:ring-primary/30"
+                            >
+                                {escalationOverviewItems.map((item) => (
+                                    <option key={item.id} value={item.id}>
+                                        {item.id} · {item.area}
+                                    </option>
+                                ))}
+                            </select>
+                        </div>
+                    )}
+                </div>
+
+                <div className="grid grid-cols-1 lg:grid-cols-12 gap-5 items-start">
+                    <div className="lg:col-span-7">
+                        <DispatchMap
+                            caseLocation={
+                                selectedEscalation &&
+                                isValidCoordinates(selectedEscalation.latitude, selectedEscalation.longitude)
+                                    ? {
+                                          latitude: selectedEscalation.latitude,
+                                          longitude: selectedEscalation.longitude,
+                                          caseCode: selectedEscalation.id,
+                                          area: selectedEscalation.area,
+                                          status: selectedEscalation.caseStatus || selectedEscalation.status,
+                                          source: online ? "GPS" : "DEMO",
+                                      }
+                                    : null
+                            }
+                            dispatchStatus={
+                                selectedEscalation
+                                    ? selectedEscalation.dispatchStatus || "ESCALATED_L2"
+                                    : null
+                            }
+                            heightClass="h-[340px] sm:h-[400px]"
+                            emptyMessage={
+                                selectedEscalation
+                                    ? "No geographic coordinates are present on this escalation payload yet. Valid latitude/longitude coordinates plot here automatically."
+                                    : "No open or active escalations available to plot."
+                            }
+                        />
+                    </div>
+
+                    <div className="lg:col-span-5 space-y-4">
+                        {selectedEscalation ? (
+                            <div className="rounded-xl border border-border bg-background p-4 space-y-3">
+                                <div className="flex items-start justify-between gap-2">
+                                    <div>
+                                        <div className="font-mono text-xs font-semibold text-foreground">
+                                            {selectedEscalation.id}
+                                        </div>
+                                        <div className="text-sm font-medium text-foreground mt-0.5">
+                                            {selectedEscalation.concern}
+                                        </div>
+                                    </div>
+                                    <div className="flex items-center gap-1.5 flex-wrap justify-end">
+                                        <ToneBadge tone={PRIORITY_TONE[selectedEscalation.priority] || "info"}>
+                                            {selectedEscalation.priority}
+                                        </ToneBadge>
+                                        <ToneBadge tone={isSelectedIncoming ? "pending" : "verified"}>
+                                            {isSelectedIncoming
+                                                ? "Incoming Escalation"
+                                                : selectedEscalation.escalationStatus || "Claimed"}
+                                        </ToneBadge>
+                                    </div>
+                                </div>
+
+                                <div className="grid grid-cols-2 gap-2.5 text-xs pt-1 border-t border-border">
+                                    <div>
+                                        <div className="text-muted">Area</div>
+                                        <div className="font-medium text-foreground">{selectedEscalation.area}</div>
+                                    </div>
+                                    <div>
+                                        <div className="text-muted">Coordinates</div>
+                                        <div className="font-mono text-[11px] text-foreground flex items-center gap-1">
+                                            <MapPin className="h-3 w-3 text-primary shrink-0" />
+                                            <span>
+                                                {formatCoordinates(
+                                                    selectedEscalation.latitude,
+                                                    selectedEscalation.longitude,
+                                                )}
+                                            </span>
+                                        </div>
+                                    </div>
+                                    <div>
+                                        <div className="text-muted">Escalation source</div>
+                                        <div className="font-medium text-foreground">
+                                            {selectedEscalation.escalationSource || "PCRN L1 / Escalation queue"}
+                                        </div>
+                                    </div>
+                                    <div>
+                                        <div className="text-muted">Case status</div>
+                                        <div className="font-medium text-foreground">
+                                            {selectedEscalation.caseStatus || selectedEscalation.status || "ESCALATED"}
+                                        </div>
+                                    </div>
+                                </div>
+
+                                <div className="rounded-lg bg-muted/40 p-2.5 text-xs">
+                                    <div className="text-[11px] font-semibold uppercase tracking-wider text-muted mb-1">
+                                        Escalation reason
+                                    </div>
+                                    <div className="text-foreground">
+                                        {selectedEscalation.escalationReason ||
+                                            selectedEscalation.note ||
+                                            "Escalated to Level 2 for senior coordination."}
+                                    </div>
+                                </div>
+
+                                <div className="space-y-1.5 pt-1 border-t border-border">
+                                    <div className="text-[11px] font-semibold uppercase tracking-wider text-muted">
+                                        Previous L1 dispatch attempts
+                                    </div>
+                                    {Array.isArray(selectedEscalation.previousDispatchAttempts) &&
+                                    selectedEscalation.previousDispatchAttempts.length > 0 ? (
+                                        <ul className="space-y-1 text-xs">
+                                            {selectedEscalation.previousDispatchAttempts.map((attempt, idx) => (
+                                                <li
+                                                    key={attempt.id || idx}
+                                                    className="flex items-center justify-between gap-2 rounded-md border border-border px-2.5 py-1.5"
+                                                >
+                                                    <span className="font-medium text-foreground">
+                                                        Stage {attempt.stage ?? idx + 1} ({attempt.radiusM ?? "—"} m)
+                                                    </span>
+                                                    <span className="text-muted">{attempt.status || "EXPIRED"}</span>
+                                                </li>
+                                            ))}
+                                        </ul>
+                                    ) : (
+                                        <p className="text-xs text-muted">
+                                            No progressive L1 attempt log rows included in the current escalation payload yet.
+                                        </p>
+                                    )}
+                                </div>
+
+                                <div className="flex flex-wrap items-center gap-2 pt-2 border-t border-border">
+                                    {isSelectedIncoming ? (
+                                        <>
+                                            <button
+                                                type="button"
+                                                data-testid="l2-overview-claim-btn"
+                                                onClick={() => handleAcceptRequest(selectedEscalation)}
+                                                className="inline-flex items-center gap-1.5 rounded-full bg-primary hover:bg-primary-hover text-primary-foreground px-3.5 py-1.5 text-xs font-medium transition-colors"
+                                            >
+                                                Claim escalation <ArrowRight className="h-3.5 w-3.5" />
+                                            </button>
+                                            <button
+                                                type="button"
+                                                data-testid="l2-overview-decline-btn"
+                                                onClick={() => handleDeclineRequest(selectedEscalation)}
+                                                className="inline-flex items-center gap-1.5 rounded-full border border-border hover:bg-muted/50 text-foreground px-3.5 py-1.5 text-xs font-medium transition-colors"
+                                            >
+                                                Decline
+                                            </button>
+                                        </>
+                                    ) : (
+                                        <span className="text-xs font-medium text-primary">
+                                            Claimed in your active caseload — update intervention steps below.
+                                        </span>
+                                    )}
+                                </div>
+                            </div>
+                        ) : (
+                            <div className="rounded-xl border border-dashed border-border bg-background p-5 text-xs text-muted">
+                                No incoming or active escalations in your queue. Escalated cases will appear here with location context when routed to Level 2.
+                            </div>
+                        )}
+                    </div>
+                </div>
+            </section>
 
             {/* Incoming Escalations */}
             {incomingRequests.length > 0 && (

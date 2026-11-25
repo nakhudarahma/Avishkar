@@ -1,0 +1,30 @@
+{
+  "id": "get-responders-availability",
+  "variant": "default",
+  "method": "GET",
+  "path": "/api/responders/availability",
+  "auth": "pcrn1",
+  "phase": "read",
+  "request": {},
+  "response": {
+    "status": 200,
+    "body": [
+      {
+        "id": "<volatile>",
+        "starts_at": "<volatile>",
+        "ends_at": "<volatile>",
+        "available": true
+      }
+    ]
+  },
+  "meta": {
+    "capturedAt": "2026-11-09T13:08:54.286Z",
+    "volatileKeys": [
+      "ends_at",
+      "id",
+      "starts_at"
+    ],
+    "dynamicParams": [],
+    "notes": "seed fixed window row"
+  }
+}

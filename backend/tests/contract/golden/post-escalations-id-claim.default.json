@@ -1,0 +1,27 @@
+{
+  "id": "post-escalations-id-claim",
+  "variant": "default",
+  "method": "POST",
+  "path": "/api/escalations/00000000-0000-4000-8000-00000000e001/claim",
+  "auth": "pcrn2",
+  "phase": "write",
+  "request": {},
+  "response": {
+    "status": 200,
+    "body": {
+      "id": "<volatile>",
+      "case_id": "<volatile>",
+      "status": "IN_PROGRESS",
+      "handled_by": "046caf6b-44b1-430b-afdd-8efdfc47dc7d"
+    }
+  },
+  "meta": {
+    "capturedAt": "2026-11-09T13:09:46.838Z",
+    "volatileKeys": [
+      "case_id",
+      "id"
+    ],
+    "dynamicParams": [],
+    "notes": "W31; seeded OPEN escalation e001 on NR-CT015 → IN_PROGRESS"
+  }
+}

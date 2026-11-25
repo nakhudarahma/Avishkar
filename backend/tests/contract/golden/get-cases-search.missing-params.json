@@ -1,0 +1,21 @@
+{
+  "id": "get-cases-search",
+  "variant": "missing-params",
+  "method": "GET",
+  "path": "/api/cases/search",
+  "auth": "pcrn1",
+  "phase": "read",
+  "request": {},
+  "response": {
+    "status": 400,
+    "body": {
+      "error": "Provide a search query (q) or status filter"
+    }
+  },
+  "meta": {
+    "capturedAt": "2026-11-09T13:08:27.188Z",
+    "volatileKeys": [],
+    "dynamicParams": [],
+    "notes": "q or status required → 400 Provide a search query (q) or status filter"
+  }
+}

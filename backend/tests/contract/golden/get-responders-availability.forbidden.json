@@ -1,0 +1,21 @@
+{
+  "id": "get-responders-availability",
+  "variant": "forbidden",
+  "method": "GET",
+  "path": "/api/responders/availability",
+  "auth": "citizen",
+  "phase": "read",
+  "request": {},
+  "response": {
+    "status": 403,
+    "body": {
+      "error": "Insufficient permissions"
+    }
+  },
+  "meta": {
+    "capturedAt": "2026-11-09T13:08:55.286Z",
+    "volatileKeys": [],
+    "dynamicParams": [],
+    "notes": "responder-only roles → 403"
+  }
+}

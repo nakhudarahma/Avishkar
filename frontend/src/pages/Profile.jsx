@@ -1,5 +1,5 @@
 import ModalPortal from "@/components/ModalPortal";
-import React, { useState } from "react";
+import React, { useEffect, useState } from "react";
 import { Link, useNavigate } from "react-router-dom";
 import { toast } from "sonner";
 import {
@@ -21,17 +21,26 @@ import {
     Bell,
     MapPin,
     EyeOff,
-    Check,
     ShieldAlert,
     LogOut,
+    Loader2,
+    RefreshCw,
 } from "lucide-react";
 import { PageHeader, SectionHeader } from "@/components/SectionHeader";
 import StatCard from "@/components/StatCard";
 import { ToneBadge } from "@/components/StatusBadge";
 import { useTheme } from "@/lib/theme";
 import { useRole } from "@/lib/role";
+import {
+    getAccessToken,
+    getDashboard,
+    getNotificationPreferences,
+    logoutSession,
+    saveNotificationPreferences,
+    updateMyProfile,
+} from "@/lib/api";
 import { clearOnboarding } from "@/lib/onboardingStore";
-import { CITIZEN, IMPACT } from "@/lib/mockData";
+import { deriveProfileIdentityView, getRoleApprovalMeta } from "@/lib/profileHelpers";
 import { cn } from "@/lib/utils";
 
 
@@ -76,44 +85,129 @@ const SECTIONS = [
 
 export default function Profile() {
     const navigate = useNavigate();
-    const { theme, setTheme } = useTheme();
-    const { setRole } = useRole();
+    useTheme();
+    const { profile, authStatus, setProfile, refreshProfile } = useRole();
+    const online = Boolean(getAccessToken());
     const [activeModal, setActiveModal] = useState(null);
     const [showLogoutConfirm, setShowLogoutConfirm] = useState(false);
+    const [loading, setLoading] = useState(online);
+    const [loadError, setLoadError] = useState("");
+    const [impact, setImpact] = useState({ submitted: 0, verified: 0, connected: 0 });
+    const [saving, setSaving] = useState(false);
 
-    // Profile state
+    const identity = deriveProfileIdentityView(profile, "Citizen Reporter");
+    const citizenMeta = getRoleApprovalMeta(profile, "citizen");
+    const l1Meta = getRoleApprovalMeta(profile, "pcrn_l1");
+
     const [userProfile, setUserProfile] = useState({
-        name: CITIZEN.name,
-        email: "rehan.sharma@example.com",
-        phone: "+91 98765 43210",
-        city: CITIZEN.city,
+        name: identity.name,
+        email: identity.email,
+        phone: identity.mobile,
+        city: identity.city,
+        state: identity.state,
     });
 
-    // Privacy state
-    const [privacySettings, setPrivacySettings] = useState({
-        anonymousMode: false,
-        hideLocationData: false,
-        shareWithNGOs: true,
-    });
+    useEffect(() => {
+        setUserProfile({
+            name: profile?.name || "",
+            email: profile?.email || "",
+            phone: profile?.mobile || "",
+            city: profile?.city || "",
+            state: profile?.state || "",
+        });
+    }, [profile]);
 
-    // Preferences state
+    // Notification preferences synced with /api/notifications/preferences
     const [settings, setSettings] = useState({
         emailAlerts: true,
-        smsAlerts: false,
         pushNotifications: true,
-        alertRadius: "3 km",
-        language: "English",
     });
 
-    const handleSaveInfo = (e) => {
+    const loadCitizenData = React.useCallback(async () => {
+        if (!online) {
+            setImpact({ submitted: 0, verified: 0, connected: 0 });
+            setLoadError("");
+            setLoading(false);
+            return;
+        }
+        setLoading(true);
+        setLoadError("");
+        try {
+            const [dash, prefs] = await Promise.all([
+                getDashboard("citizen"),
+                getNotificationPreferences().catch(() => []),
+            ]);
+            setImpact({
+                submitted: dash?.submitted ?? 0,
+                verified: dash?.verified ?? 0,
+                connected: dash?.connected ?? 0,
+            });
+            if (Array.isArray(prefs) && prefs.length > 0) {
+                const map = new Map(prefs.map((p) => [p.type, p.enabled]));
+                setSettings({
+                    emailAlerts: map.get("CASE_VERIFIED") ?? true,
+                    pushNotifications: map.get("EMERGENCY_FLAG") ?? true,
+                });
+            }
+        } catch (err) {
+            setLoadError(err?.message || "Unable to load profile statistics.");
+        } finally {
+            setLoading(false);
+        }
+    }, [online]);
+
+    useEffect(() => {
+        setImpact({ submitted: 0, verified: 0, connected: 0 });
+        if (authStatus === "loading") return;
+        loadCitizenData();
+    }, [authStatus, profile?.id, loadCitizenData]);
+
+    const handleSaveInfo = async (e) => {
         e.preventDefault();
-        toast.success("Profile information updated successfully.");
-        setActiveModal(null);
+        if (!online) {
+            toast.info("Sign in to save profile changes.");
+            setActiveModal(null);
+            return;
+        }
+        setSaving(true);
+        try {
+            await updateMyProfile({
+                ...(userProfile.name.trim() ? { full_name: userProfile.name.trim() } : {}),
+                ...(userProfile.phone.trim() ? { mobile_number: userProfile.phone.trim() } : {}),
+                ...(userProfile.city.trim() ? { city_district: userProfile.city.trim() } : {}),
+                ...(userProfile.state.trim() ? { state: userProfile.state.trim() } : {}),
+            });
+            await refreshProfile();
+            toast.success("Profile information saved.");
+            setActiveModal(null);
+        } catch (error) {
+            toast.error(error?.message || "Unable to update profile");
+        } finally {
+            setSaving(false);
+        }
     };
 
-    const handleSaveSettings = (e) => {
+    const handleSaveSettings = async (e) => {
         e.preventDefault();
-        toast.success("Preferences saved successfully.");
+        if (online) {
+            setSaving(true);
+            try {
+                await saveNotificationPreferences([
+                    { type: "CASE_ROUTED", enabled: settings.emailAlerts },
+                    { type: "CASE_VERIFIED", enabled: settings.emailAlerts },
+                    { type: "CASE_CLOSED", enabled: settings.emailAlerts },
+                    { type: "ESCALATION", enabled: settings.pushNotifications },
+                    { type: "EMERGENCY_FLAG", enabled: settings.pushNotifications },
+                    { type: "ASSIGNMENT", enabled: settings.pushNotifications },
+                ]);
+            } catch (error) {
+                toast.error(error?.message || "Unable to save preferences");
+                setSaving(false);
+                return;
+            }
+            setSaving(false);
+        }
+        toast.success("Notification preferences saved.");
         setActiveModal(null);
     };
 
@@ -121,41 +215,63 @@ export default function Profile() {
         <div className="max-w-4xl mx-auto px-4 sm:px-6 lg:px-10 py-4 sm:py-6 lg:py-10 space-y-6 sm:space-y-10">
             <PageHeader eyebrow="Your account" title="Profile" />
 
+            {loadError && (
+                <div className="rounded-2xl border border-emergency/30 bg-emergency/10 p-4 flex items-center justify-between gap-3 text-xs text-emergency">
+                    <span className="flex items-center gap-2">
+                        <ShieldAlert className="h-4 w-4 shrink-0" /> {loadError}
+                    </span>
+                    <button
+                        type="button"
+                        onClick={loadCitizenData}
+                        className="inline-flex items-center gap-1 rounded-full border border-emergency/40 px-3 py-1 font-semibold"
+                    >
+                        <RefreshCw className="h-3 w-3" /> Retry
+                    </button>
+                </div>
+            )}
+
             {/* Identity card */}
             <section
                 data-testid="profile-identity-card"
                 className="rounded-2xl border border-border bg-card p-6 flex flex-col sm:flex-row items-start sm:items-center gap-5"
             >
-                <div className="grid place-items-center h-16 w-16 rounded-full bg-primary text-primary-foreground font-display text-xl font-semibold">
-                    {userProfile.name
-                        .split(" ")
-                        .map((n) => n[0])
-                        .join("")
-                        .slice(0, 2)}
+                <div className="grid place-items-center h-16 w-16 rounded-full bg-primary text-primary-foreground font-display text-xl font-semibold shrink-0">
+                    {authStatus === "loading" ? "…" : identity.initials}
                 </div>
                 <div className="flex-1 min-w-0">
-                    <h2 className="font-display text-2xl font-semibold text-foreground">
-                        {userProfile.name}
+                    <h2 className="font-display text-2xl font-semibold text-foreground" data-testid="citizen-profile-name">
+                        {authStatus === "loading" ? "Loading profile…" : identity.name}
                     </h2>
                     <div className="text-sm text-secondary mt-0.5">
-                        {userProfile.city} · Member since {CITIZEN.joined}
+                        {identity.location} · Member since {identity.joinedLabel}
                     </div>
+                    {identity.email && (
+                        <div className="text-xs text-muted mt-0.5" data-testid="citizen-profile-email">
+                            {identity.email}
+                        </div>
+                    )}
                     <div className="flex flex-wrap items-center gap-2 mt-3">
                         <ToneBadge tone="muted">
-                            <UserIcon className="h-3 w-3" /> Citizen
+                            <UserIcon className="h-3 w-3" /> {identity.roleLabel}
                         </ToneBadge>
-                        <ToneBadge tone="verified">
-                            <ShieldCheck className="h-3 w-3" /> Verified Citizen
+                        <ToneBadge tone={citizenMeta.tone}>
+                            <ShieldCheck className="h-3 w-3" /> {citizenMeta.label}
                         </ToneBadge>
+                        {l1Meta.status === "PENDING" && (
+                            <ToneBadge tone="pending">Level 1 Application Pending</ToneBadge>
+                        )}
                     </div>
                 </div>
-                <button
-                    type="button"
-                    onClick={() => setActiveModal("info")}
-                    className="rounded-full border border-border bg-background hover:bg-accent px-4 py-1.5 text-xs font-medium text-foreground transition-colors"
-                >
-                    Edit Info
-                </button>
+                {online && (
+                    <button
+                        type="button"
+                        onClick={() => setActiveModal("info")}
+                        data-testid="citizen-edit-profile-btn"
+                        className="rounded-full border border-border bg-background hover:bg-accent px-4 py-1.5 text-xs font-medium text-foreground transition-colors"
+                    >
+                        Edit Info
+                    </button>
+                )}
             </section>
 
             {/* PCRN Membership Banner */}
@@ -197,26 +313,32 @@ export default function Profile() {
             {/* Activity */}
             <section>
                 <SectionHeader eyebrow="Activity" title="Your contribution" />
-                <div className="grid grid-cols-2 lg:grid-cols-3 gap-4">
-                    <StatCard
-                        label="Reports Submitted"
-                        value={IMPACT.submitted}
-                        icon={FileText}
-                        tone="primary"
-                    />
-                    <StatCard
-                        label="Verified Reports"
-                        value={IMPACT.verified}
-                        icon={CheckCircle2}
-                        tone="verified"
-                    />
-                    <StatCard
-                        label="Resolved Cases"
-                        value={IMPACT.connected}
-                        icon={CheckCheck}
-                        tone="resolved"
-                    />
-                </div>
+                {loading ? (
+                    <div className="rounded-2xl border border-border bg-card p-6 flex items-center gap-2 text-xs text-muted">
+                        <Loader2 className="h-4 w-4 animate-spin text-primary" /> Loading live contribution statistics…
+                    </div>
+                ) : (
+                    <div className="grid grid-cols-2 lg:grid-cols-3 gap-4">
+                        <StatCard
+                            label="Reports Submitted"
+                            value={impact.submitted}
+                            icon={FileText}
+                            tone="primary"
+                        />
+                        <StatCard
+                            label="Verified Reports"
+                            value={impact.verified}
+                            icon={CheckCircle2}
+                            tone="verified"
+                        />
+                        <StatCard
+                            label="Resolved Cases"
+                            value={impact.connected}
+                            icon={CheckCheck}
+                            tone="resolved"
+                        />
+                    </div>
+                )}
             </section>
 
             {/* Reporter Protection & Trust */}
@@ -361,13 +483,13 @@ export default function Profile() {
                         <div className="flex gap-2 pt-1">
                             <button
                                 type="button"
-                                onClick={() => {
-                                    // Clear current user/role from shared state and return to main login.
+                                onClick={async () => {
+                                    await logoutSession();
                                     clearOnboarding();
                                     setShowLogoutConfirm(false);
+                                    setProfile(null);
                                     toast.success("Logged out successfully.");
-                                    setRole(null);
-                                    navigate("/login");
+                                    navigate("/login", { replace: true });
                                 }}
                                 className="flex-1 rounded-full bg-emergency hover:bg-emergency/90 text-white py-2.5 text-xs font-semibold transition-colors active:scale-[0.98]"
                             >
@@ -435,18 +557,13 @@ export default function Profile() {
                             </label>
                             <label className="block">
                                 <span className="text-xs font-medium text-secondary">
-                                    Email Address
+                                    Email Address (managed by your sign-in provider)
                                 </span>
                                 <input
                                     type="email"
+                                    disabled
                                     value={userProfile.email}
-                                    onChange={(e) =>
-                                        setUserProfile({
-                                            ...userProfile,
-                                            email: e.target.value,
-                                        })
-                                    }
-                                    className="mt-1 w-full rounded-xl border border-border bg-background px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-primary/40"
+                                    className="mt-1 w-full rounded-xl border border-border bg-muted/40 px-3 py-2 text-sm text-muted"
                                 />
                             </label>
                             <label className="block">
@@ -465,22 +582,40 @@ export default function Profile() {
                                     className="mt-1 w-full rounded-xl border border-border bg-background px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-primary/40"
                                 />
                             </label>
-                            <label className="block">
-                                <span className="text-xs font-medium text-secondary">
-                                    City / Locality
-                                </span>
-                                <input
-                                    type="text"
-                                    value={userProfile.city}
-                                    onChange={(e) =>
-                                        setUserProfile({
-                                            ...userProfile,
-                                            city: e.target.value,
-                                        })
-                                    }
-                                    className="mt-1 w-full rounded-xl border border-border bg-background px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-primary/40"
-                                />
-                            </label>
+                            <div className="grid grid-cols-2 gap-3">
+                                <label className="block">
+                                    <span className="text-xs font-medium text-secondary">
+                                        City / District
+                                    </span>
+                                    <input
+                                        type="text"
+                                        value={userProfile.city}
+                                        onChange={(e) =>
+                                            setUserProfile({
+                                                ...userProfile,
+                                                city: e.target.value,
+                                            })
+                                        }
+                                        className="mt-1 w-full rounded-xl border border-border bg-background px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-primary/40"
+                                    />
+                                </label>
+                                <label className="block">
+                                    <span className="text-xs font-medium text-secondary">
+                                        State
+                                    </span>
+                                    <input
+                                        type="text"
+                                        value={userProfile.state}
+                                        onChange={(e) =>
+                                            setUserProfile({
+                                                ...userProfile,
+                                                state: e.target.value,
+                                            })
+                                        }
+                                        className="mt-1 w-full rounded-xl border border-border bg-background px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-primary/40"
+                                    />
+                                </label>
+                            </div>
 
                             <div className="pt-2 flex justify-end gap-2">
                                 <button
@@ -492,8 +627,10 @@ export default function Profile() {
                                 </button>
                                 <button
                                     type="submit"
-                                    className="rounded-full bg-primary hover:bg-primary-hover text-primary-foreground px-5 py-2 text-xs font-medium"
+                                    disabled={saving}
+                                    className="inline-flex items-center gap-1.5 rounded-full bg-primary hover:bg-primary-hover text-primary-foreground px-5 py-2 text-xs font-medium"
                                 >
+                                    {saving && <Loader2 className="h-3.5 w-3.5 animate-spin" />}
                                     Save Changes
                                 </button>
                             </div>
@@ -541,90 +678,8 @@ export default function Profile() {
                                         Identity Shielding
                                     </div>
                                     <p className="text-xs text-muted mt-1 leading-relaxed">
-                                        Your name and phone number are never exposed to community responders or on public maps. Only verified platform administrators access identity data when required.
+                                        Your name and contact details are never exposed to community responders, other citizens, or public aggregate analytics. Only authenticated backend access-control rules govern authorized case visibility.
                                     </p>
-                                </div>
-                            </div>
-
-                            <div className="space-y-3 pt-2">
-                                <div className="flex items-center justify-between">
-                                    <div>
-                                        <div className="text-sm font-medium text-foreground">
-                                            Anonymous Reporting Mode
-                                        </div>
-                                        <div className="text-xs text-muted">
-                                            Hide reporter ID on all new submissions
-                                        </div>
-                                    </div>
-                                    <button
-                                        type="button"
-                                        onClick={() => {
-                                            const nextVal = !privacySettings.anonymousMode;
-                                            setPrivacySettings({
-                                                ...privacySettings,
-                                                anonymousMode: nextVal,
-                                            });
-                                            toast.info(
-                                                nextVal
-                                                    ? "Anonymous reporting mode enabled"
-                                                    : "Anonymous reporting mode disabled"
-                                            );
-                                        }}
-                                        className={cn(
-                                            "w-11 h-6 rounded-full transition-colors relative p-0.5",
-                                            privacySettings.anonymousMode
-                                                ? "bg-primary"
-                                                : "bg-accent"
-                                        )}
-                                    >
-                                        <span
-                                            className={cn(
-                                                "block h-5 w-5 rounded-full bg-card transition-transform",
-                                                privacySettings.anonymousMode &&
-                                                    "translate-x-5"
-                                            )}
-                                        />
-                                    </button>
-                                </div>
-
-                                <div className="flex items-center justify-between">
-                                    <div>
-                                        <div className="text-sm font-medium text-foreground">
-                                            Share with Partner NGOs
-                                        </div>
-                                        <div className="text-xs text-muted">
-                                            Allow verified NGOs to follow up on cases
-                                        </div>
-                                    </div>
-                                    <button
-                                        type="button"
-                                        onClick={() => {
-                                            const nextVal = !privacySettings.shareWithNGOs;
-                                            setPrivacySettings({
-                                                ...privacySettings,
-                                                shareWithNGOs: nextVal,
-                                            });
-                                            toast.info(
-                                                nextVal
-                                                    ? "Sharing with partner NGOs enabled"
-                                                    : "Sharing with partner NGOs paused"
-                                            );
-                                        }}
-                                        className={cn(
-                                            "w-11 h-6 rounded-full transition-colors relative p-0.5",
-                                            privacySettings.shareWithNGOs
-                                                ? "bg-primary"
-                                                : "bg-accent"
-                                        )}
-                                    >
-                                        <span
-                                            className={cn(
-                                                "block h-5 w-5 rounded-full bg-card transition-transform",
-                                                privacySettings.shareWithNGOs &&
-                                                    "translate-x-5"
-                                            )}
-                                        />
-                                    </button>
                                 </div>
                             </div>
                         </div>
@@ -726,52 +781,6 @@ export default function Profile() {
                                 </div>
                             </div>
 
-                            {/* Data & Privacy */}
-                            <div>
-                                <label className="text-xs font-medium text-secondary block mb-2">
-                                    Data & Storage Controls
-                                </label>
-                                <div className="space-y-2">
-                                    <label className="flex items-center justify-between rounded-xl border border-border bg-background p-3 cursor-pointer">
-                                        <div>
-                                            <div className="text-sm font-medium text-foreground">
-                                                Auto-clear Draft Reports
-                                            </div>
-                                            <div className="text-xs text-muted">
-                                                Remove unsubmitted report drafts after 24 hours
-                                            </div>
-                                        </div>
-                                        <input
-                                            type="checkbox"
-                                            checked={settings.smsAlerts}
-                                            onChange={(e) =>
-                                                setSettings({
-                                                    ...settings,
-                                                    smsAlerts: e.target.checked,
-                                                })
-                                            }
-                                            className="h-4 w-4 rounded accent-primary"
-                                        />
-                                    </label>
-
-                                    <button
-                                        type="button"
-                                        onClick={() => toast.info("Your activity log export has been requested.")}
-                                        className="w-full flex items-center justify-between rounded-xl border border-border bg-background p-3 hover:bg-accent/50 transition-colors text-left"
-                                    >
-                                        <div>
-                                            <div className="text-sm font-medium text-foreground">
-                                                Export My Report History
-                                            </div>
-                                            <div className="text-xs text-muted">
-                                                Download a JSON/CSV record of your submitted reports
-                                            </div>
-                                        </div>
-                                        <span className="text-xs text-primary font-medium">Export</span>
-                                    </button>
-                                </div>
-                            </div>
-
                             <div className="pt-2 flex justify-end gap-2">
                                 <button
                                     type="button"
@@ -782,8 +791,10 @@ export default function Profile() {
                                 </button>
                                 <button
                                     type="submit"
-                                    className="rounded-full bg-primary hover:bg-primary-hover text-primary-foreground px-5 py-2 text-xs font-medium"
+                                    disabled={saving}
+                                    className="inline-flex items-center gap-1.5 rounded-full bg-primary hover:bg-primary-hover text-primary-foreground px-5 py-2 text-xs font-medium"
                                 >
+                                    {saving && <Loader2 className="h-3.5 w-3.5 animate-spin" />}
                                     Save Preferences
                                 </button>
                             </div>
@@ -922,15 +933,15 @@ export default function Profile() {
                         <div className="rounded-xl bg-accent/40 border border-border p-3.5 space-y-2 text-xs">
                             <div className="flex items-center justify-between text-muted">
                                 <span>Applicant Name:</span>
-                                <span className="text-foreground font-medium">{CITIZEN.name}</span>
+                                <span className="text-foreground font-medium">{identity.name}</span>
                             </div>
                             <div className="flex items-center justify-between text-muted">
                                 <span>Contact Number:</span>
-                                <span className="text-foreground font-medium">{CITIZEN.phone}</span>
+                                <span className="text-foreground font-medium">{identity.mobile || "Not set"}</span>
                             </div>
                             <div className="flex items-center justify-between text-muted">
                                 <span>Location:</span>
-                                <span className="text-foreground font-medium">{CITIZEN.city}</span>
+                                <span className="text-foreground font-medium">{identity.location}</span>
                             </div>
                         </div>
 
@@ -946,11 +957,11 @@ export default function Profile() {
                                 type="button"
                                 onClick={() => {
                                     setActiveModal(null);
-                                    toast.success("Verification request submitted! A Level 2 coordinator will review your application within 24 hours.");
+                                    navigate("/l1/signup");
                                 }}
                                 className="flex-1 rounded-full bg-primary hover:bg-primary-hover text-primary-foreground py-2.5 text-xs font-medium transition-colors"
                             >
-                                Submit Request
+                                Continue to Application
                             </button>
                         </div>
                     </div>

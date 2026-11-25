@@ -1,0 +1,111 @@
+{
+  "id": "get-analytics-intervention-effectiveness",
+  "variant": "default",
+  "method": "GET",
+  "path": "/api/analytics/intervention-effectiveness",
+  "auth": "admin",
+  "phase": "read",
+  "request": {},
+  "response": {
+    "status": 200,
+    "body": [
+      {
+        "intervention_case_id": "<volatile>",
+        "intervention_time": "2026-08-20T18:18:00+00:00",
+        "area_center_latitude": 19.025,
+        "area_center_longitude": 72.825,
+        "observations_before": 5,
+        "observations_after": 35,
+        "associated_change": "increased"
+      },
+      {
+        "intervention_case_id": "<volatile>",
+        "intervention_time": "2026-08-23T18:20:00+00:00",
+        "area_center_latitude": 19.025,
+        "area_center_longitude": 72.825,
+        "observations_before": 16,
+        "observations_after": 32,
+        "associated_change": "increased"
+      },
+      {
+        "intervention_case_id": "<volatile>",
+        "intervention_time": "2026-02-16T00:29:00+00:00",
+        "area_center_latitude": 19.025,
+        "area_center_longitude": 72.825,
+        "observations_before": 1,
+        "observations_after": 14,
+        "associated_change": "increased"
+      },
+      {
+        "intervention_case_id": "<volatile>",
+        "intervention_time": "2026-02-23T19:30:00+00:00",
+        "area_center_latitude": 19.025,
+        "area_center_longitude": 72.825,
+        "observations_before": 6,
+        "observations_after": 14,
+        "associated_change": "increased"
+      },
+      {
+        "intervention_case_id": "<volatile>",
+        "intervention_time": "2026-08-22T22:44:00+00:00",
+        "area_center_latitude": 19.075,
+        "area_center_longitude": 72.92500000000001,
+        "observations_before": 4,
+        "observations_after": 18,
+        "associated_change": "increased"
+      },
+      {
+        "intervention_case_id": "<volatile>",
+        "intervention_time": "2026-06-25T11:47:00+00:00",
+        "area_center_latitude": 19.075,
+        "area_center_longitude": 72.92500000000001,
+        "observations_before": 4,
+        "observations_after": 2,
+        "associated_change": "no significant change"
+      },
+      {
+        "intervention_case_id": "<volatile>",
+        "intervention_time": "2026-06-03T22:48:00+00:00",
+        "area_center_latitude": 19.075,
+        "area_center_longitude": 72.87500000000001,
+        "observations_before": 1,
+        "observations_after": 7,
+        "associated_change": "increased"
+      },
+      {
+        "intervention_case_id": "<volatile>",
+        "intervention_time": "2026-06-10T16:49:00+00:00",
+        "area_center_latitude": 19.025,
+        "area_center_longitude": 72.92500000000001,
+        "observations_before": 1,
+        "observations_after": 0,
+        "associated_change": "no significant change"
+      },
+      {
+        "intervention_case_id": "<volatile>",
+        "intervention_time": "2026-07-08T12:50:00+00:00",
+        "area_center_latitude": 19.075,
+        "area_center_longitude": 72.87500000000001,
+        "observations_before": 7,
+        "observations_after": 0,
+        "associated_change": "decreased"
+      },
+      {
+        "intervention_case_id": "<volatile>",
+        "intervention_time": "2026-05-30T20:51:00+00:00",
+        "area_center_latitude": 19.075,
+        "area_center_longitude": 72.92500000000001,
+        "observations_before": 2,
+        "observations_after": 2,
+        "associated_change": "no significant change"
+      }
+    ]
+  },
+  "meta": {
+    "capturedAt": "2026-11-09T13:07:56.098Z",
+    "volatileKeys": [
+      "intervention_case_id"
+    ],
+    "dynamicParams": []
+  }
+}

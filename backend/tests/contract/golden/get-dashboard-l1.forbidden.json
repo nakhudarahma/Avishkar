@@ -1,0 +1,21 @@
+{
+  "id": "get-dashboard-l1",
+  "variant": "forbidden",
+  "method": "GET",
+  "path": "/api/dashboard/l1",
+  "auth": "citizen",
+  "phase": "read",
+  "request": {},
+  "response": {
+    "status": 403,
+    "body": {
+      "error": "Insufficient permissions"
+    }
+  },
+  "meta": {
+    "capturedAt": "2026-11-09T13:08:37.171Z",
+    "volatileKeys": [],
+    "dynamicParams": [],
+    "notes": "role guard pcrn_l1|admin → 403 Insufficient permissions"
+  }
+}

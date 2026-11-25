@@ -9,6 +9,7 @@ import { L2_CASES } from "@/lib/roleData";
 import { OBSERVATIONS } from "@/lib/mockData";
 import { getDrafts, deleteDraft } from "@/lib/draftsStore";
 import { getL2ResolvedCases, L2_CASES_UPDATED_EVENT } from "@/lib/l2ActiveCasesStore";
+import { getAccessToken, listCases } from "@/lib/api";
 
 const draftSummary = (draft) => {
     const obs = (draft.form?.observations || [])
@@ -23,19 +24,28 @@ export default function L2Cases() {
     const [tab, setTab] = useState("assisted");
     const [drafts, setDrafts] = useState([]);
     const [resolvedCases, setResolvedCases] = useState([]);
+    const online = Boolean(getAccessToken());
+    const [backendCases, setBackendCases] = useState(() => online ? [] : null);
 
     useEffect(() => {
+        let active = true;
+        if (online) {
+            listCases().then((rows) => { if (active) setBackendCases(rows); }).catch(() => { if (active) setBackendCases([]); });
+        } else setBackendCases(null);
         const sync = () => {
             setDrafts(getDrafts());
-            setResolvedCases(getL2ResolvedCases());
+            setResolvedCases(online ? [] : getL2ResolvedCases());
         };
         sync();
         window.addEventListener(L2_CASES_UPDATED_EVENT, sync);
-        return () => window.removeEventListener(L2_CASES_UPDATED_EVENT, sync);
-    }, [tab]);
+        return () => { active = false; window.removeEventListener(L2_CASES_UPDATED_EVENT, sync); };
+    }, [tab, online]);
 
     // TODO: BACKEND: a case moves to My Cases → Completed only when the Level 3 professional submits "Confirm outcome" with a verdict and a required outcome note. Level 1 and Level 2 can never move a case to Completed.
-    const list = tab === "completed" ? resolvedCases : (L2_CASES[tab] ?? []);
+    const list = online
+        ? tab === "completed" ? (backendCases || []).filter((c) => c.status === "resolved")
+            : tab === "assisted" ? (backendCases || []).filter((c) => c.status !== "resolved") : []
+        : tab === "completed" ? resolvedCases : (L2_CASES[tab] ?? []);
 
     const removeDraft = (id) => {
         deleteDraft(id);

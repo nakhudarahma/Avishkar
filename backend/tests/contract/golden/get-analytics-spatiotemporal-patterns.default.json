@@ -1,0 +1,163 @@
+{
+  "id": "get-analytics-spatiotemporal-patterns",
+  "variant": "default",
+  "method": "GET",
+  "path": "/api/analytics/spatiotemporal-patterns",
+  "auth": "admin",
+  "phase": "read",
+  "request": {},
+  "response": {
+    "status": 200,
+    "body": [
+      {
+        "area_center_latitude": 19.075,
+        "area_center_longitude": 72.875,
+        "total_recurrence": 54,
+        "recurring_concern_type": "PCRN",
+        "recurring_time_window_hour": 12,
+        "pattern_detected": true
+      },
+      {
+        "area_center_latitude": 19.025000000000002,
+        "area_center_longitude": 72.825,
+        "total_recurrence": 48,
+        "recurring_concern_type": "PCRN",
+        "recurring_time_window_hour": 11,
+        "pattern_detected": true
+      },
+      {
+        "area_center_latitude": 19.025000000000002,
+        "area_center_longitude": 72.875,
+        "total_recurrence": 14,
+        "recurring_concern_type": "PCRN",
+        "recurring_time_window_hour": 18,
+        "pattern_detected": true
+      },
+      {
+        "area_center_latitude": 19.075,
+        "area_center_longitude": 72.925,
+        "total_recurrence": 26,
+        "recurring_concern_type": "PCRN",
+        "recurring_time_window_hour": 22,
+        "pattern_detected": true
+      },
+      {
+        "area_center_latitude": 19.025000000000002,
+        "area_center_longitude": 72.925,
+        "total_recurrence": 4,
+        "recurring_concern_type": "PCRN",
+        "recurring_time_window_hour": 7,
+        "pattern_detected": true
+      },
+      {
+        "area_center_latitude": 18.975,
+        "area_center_longitude": 72.825,
+        "total_recurrence": 26,
+        "recurring_concern_type": "PCRN",
+        "recurring_time_window_hour": 20,
+        "pattern_detected": true
+      },
+      {
+        "area_center_latitude": 19.075,
+        "area_center_longitude": 72.825,
+        "total_recurrence": 18,
+        "recurring_concern_type": "PCRN",
+        "recurring_time_window_hour": 13,
+        "pattern_detected": true
+      },
+      {
+        "area_center_latitude": 19.175,
+        "area_center_longitude": 72.825,
+        "total_recurrence": 17,
+        "recurring_concern_type": "PCRN",
+        "recurring_time_window_hour": 15,
+        "pattern_detected": true
+      },
+      {
+        "area_center_latitude": 19.175,
+        "area_center_longitude": 72.875,
+        "total_recurrence": 13,
+        "recurring_concern_type": "PCRN",
+        "recurring_time_window_hour": 7,
+        "pattern_detected": true
+      },
+      {
+        "area_center_latitude": 19.125,
+        "area_center_longitude": 72.925,
+        "total_recurrence": 25,
+        "recurring_concern_type": "PCRN",
+        "recurring_time_window_hour": 10,
+        "pattern_detected": true
+      },
+      {
+        "area_center_latitude": 19.175,
+        "area_center_longitude": 72.97500000000001,
+        "total_recurrence": 21,
+        "recurring_concern_type": "PCRN",
+        "recurring_time_window_hour": 20,
+        "pattern_detected": true
+      },
+      {
+        "area_center_latitude": 19.125,
+        "area_center_longitude": 72.875,
+        "total_recurrence": 33,
+        "recurring_concern_type": "PCRN",
+        "recurring_time_window_hour": 18,
+        "pattern_detected": true
+      },
+      {
+        "area_center_latitude": 19.175,
+        "area_center_longitude": 72.925,
+        "total_recurrence": 5,
+        "recurring_concern_type": "PCRN",
+        "recurring_time_window_hour": 17,
+        "pattern_detected": true
+      },
+      {
+        "area_center_latitude": 19.225,
+        "area_center_longitude": 72.875,
+        "total_recurrence": 10,
+        "recurring_concern_type": "PCRN",
+        "recurring_time_window_hour": 13,
+        "pattern_detected": true
+      },
+      {
+        "area_center_latitude": 19.225,
+        "area_center_longitude": 72.825,
+        "total_recurrence": 5,
+        "recurring_concern_type": "PCRN",
+        "recurring_time_window_hour": 20,
+        "pattern_detected": true
+      },
+      {
+        "area_center_latitude": 19.125,
+        "area_center_longitude": 72.825,
+        "total_recurrence": 20,
+        "recurring_concern_type": "PCRN",
+        "recurring_time_window_hour": 18,
+        "pattern_detected": true
+      },
+      {
+        "area_center_latitude": 19.225,
+        "area_center_longitude": 72.97500000000001,
+        "total_recurrence": 8,
+        "recurring_concern_type": "PCRN",
+        "recurring_time_window_hour": 17,
+        "pattern_detected": true
+      },
+      {
+        "area_center_latitude": 19.225,
+        "area_center_longitude": 73.075,
+        "total_recurrence": 14,
+        "recurring_concern_type": "PCRN",
+        "recurring_time_window_hour": 14,
+        "pattern_detected": true
+      }
+    ]
+  },
+  "meta": {
+    "capturedAt": "2026-11-09T13:07:59.267Z",
+    "volatileKeys": [],
+    "dynamicParams": []
+  }
+}

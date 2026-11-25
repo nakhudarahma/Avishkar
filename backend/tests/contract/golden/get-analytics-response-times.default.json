@@ -1,0 +1,27 @@
+{
+  "id": "get-analytics-response-times",
+  "variant": "default",
+  "method": "GET",
+  "path": "/api/analytics/response-times",
+  "auth": "admin",
+  "phase": "read",
+  "request": {},
+  "response": {
+    "status": 200,
+    "body": {
+      "avg_pcrn_acceptance_time_minutes": "<volatile>",
+      "avg_org_acceptance_time_minutes": "<volatile>",
+      "avg_verification_response_time_minutes": "<volatile>",
+      "sample_size": 362
+    }
+  },
+  "meta": {
+    "capturedAt": "2026-11-09T13:07:57.633Z",
+    "volatileKeys": [
+      "avg_org_acceptance_time_minutes",
+      "avg_pcrn_acceptance_time_minutes",
+      "avg_verification_response_time_minutes"
+    ],
+    "dynamicParams": []
+  }
+}

@@ -1,0 +1,38 @@
+{
+  "id": "post-auth-register",
+  "variant": "invalid",
+  "method": "POST",
+  "path": "/api/auth/register",
+  "auth": "public",
+  "phase": "write",
+  "request": {
+    "body": {
+      "full_name": "Contract Harness User",
+      "mobile_number": "+911111199991",
+      "email": "ct-register-invalid@nirikshan.demo",
+      "password": "ContractPass123",
+      "consent_terms": false,
+      "consent_reporting": true
+    }
+  },
+  "response": {
+    "status": 400,
+    "body": {
+      "error": "Invalid registration data",
+      "details": {
+        "formErrors": [],
+        "fieldErrors": {
+          "consent_terms": [
+            "Terms must be accepted"
+          ]
+        }
+      }
+    }
+  },
+  "meta": {
+    "capturedAt": "2026-11-09T13:09:59.642Z",
+    "volatileKeys": [],
+    "dynamicParams": [],
+    "notes": "consent_terms must be true → 400 Invalid registration data"
+  }
+}

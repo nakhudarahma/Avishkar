@@ -1,0 +1,1593 @@
+{
+  "id": "get-responders-queue",
+  "variant": "default",
+  "method": "GET",
+  "path": "/api/responders/queue",
+  "auth": "pcrn1",
+  "phase": "read",
+  "request": {},
+  "response": {
+    "status": 200,
+    "body": [
+      {
+        "id": "<volatile>",
+        "case_id": "<volatile>",
+        "assistance_type": "PCRN",
+        "distance_km": 1.5,
+        "status": "OFFERED",
+        "offered_at": "<volatile>",
+        "cases": {
+          "status": "ASSIGNED",
+          "case_code": "NR-DEMO-177",
+          "created_at": "<volatile>",
+          "location_label": "Bandra, Mumbai",
+          "emergency_level": "URGENT",
+          "child_description": "Child not enrolled in school; family needs enrolment assistance."
+        }
+      },
+      {
+        "id": "<volatile>",
+        "case_id": "<volatile>",
+        "assistance_type": "PCRN",
+        "distance_km": 0.26,
+        "status": "OFFERED",
+        "offered_at": "<volatile>",
+        "cases": {
+          "status": "ROUTING",
+          "case_code": "NR-C592986594",
+          "created_at": "<volatile>",
+          "location_label": "Dadar station, Mumbai",
+          "emergency_level": "URGENT",
+          "child_description": "A child was spotted wandering alone near the railway station during night."
+        }
+      },
+      {
+        "id": "<volatile>",
+        "case_id": "<volatile>",
+        "assistance_type": "PCRN",
+        "distance_km": 0,
+        "status": "OFFERED",
+        "offered_at": "<volatile>",
+        "cases": {
+          "status": "ROUTING",
+          "case_code": "NR-C27E810A38",
+          "created_at": "<volatile>",
+          "location_label": "Vikhroli market, Mumbai",
+          "emergency_level": "IMMEDIATE",
+          "child_description": "Suspected case of a child in need of immediate medical care after an accident near the market."
+        }
+      },
+      {
+        "id": "<volatile>",
+        "case_id": "<volatile>",
+        "assistance_type": "PCRN",
+        "distance_km": 0.31,
+        "status": "OFFERED",
+        "offered_at": "<volatile>",
+        "cases": {
+          "status": "ROUTING",
+          "case_code": "NR-0B669FCD0F",
+          "created_at": "<volatile>",
+          "location_label": "Andheri West signal, Mumbai",
+          "emergency_level": "URGENT",
+          "child_description": "Three children were seen begging near the traffic signal with no adult supervision."
+        }
+      },
+      {
+        "id": "<volatile>",
+        "case_id": "<volatile>",
+        "assistance_type": "PCRN",
+        "distance_km": 1.9,
+        "status": "OFFERED",
+        "offered_at": "<volatile>",
+        "cases": {
+          "status": "ASSIGNED",
+          "case_code": "NR-DEMO-003",
+          "created_at": "<volatile>",
+          "location_label": "Andheri West mall entrance",
+          "emergency_level": "URGENT",
+          "child_description": "Young girl asking strangers for money outside mall, no parent in sight."
+        }
+      },
+      {
+        "id": "<volatile>",
+        "case_id": "<volatile>",
+        "assistance_type": "PCRN",
+        "distance_km": 0.7,
+        "status": "ACCEPTED",
+        "offered_at": "<volatile>",
+        "cases": {
+          "status": "VERIFICATION",
+          "case_code": "NR-DEMO-005",
+          "created_at": "<volatile>",
+          "location_label": "Chakala, Andheri East",
+          "emergency_level": "IMMEDIATE",
+          "child_description": "Child wandering alone near Chakala metro station at night, unresponsive to questions."
+        }
+      },
+      {
+        "id": "<volatile>",
+        "case_id": "<volatile>",
+        "assistance_type": "PCRN",
+        "distance_km": 1.1,
+        "status": "ACCEPTED",
+        "offered_at": "<volatile>",
+        "cases": {
+          "status": "ACCEPTED",
+          "case_code": "NR-DEMO-206",
+          "created_at": "<volatile>",
+          "location_label": "Ghatkopar, Mumbai",
+          "emergency_level": "URGENT",
+          "child_description": "Suspicious strangers attempting to take child from community ground."
+        }
+      },
+      {
+        "id": "<volatile>",
+        "case_id": "<volatile>",
+        "assistance_type": "PCRN",
+        "distance_km": 1.1,
+        "status": "ACCEPTED",
+        "offered_at": "<volatile>",
+        "cases": {
+          "status": "ACCEPTED",
+          "case_code": "NR-DEMO-076",
+          "created_at": "<volatile>",
+          "location_label": "Dadar, Mumbai",
+          "emergency_level": "URGENT",
+          "child_description": "Minor seen working at roadside eatery instead of attending school."
+        }
+      },
+      {
+        "id": "<volatile>",
+        "case_id": "<volatile>",
+        "assistance_type": "PCRN",
+        "distance_km": 1.9,
+        "status": "ACCEPTED",
+        "offered_at": "<volatile>",
+        "cases": {
+          "status": "NEEDS_SUPPORT",
+          "case_code": "NR-DEMO-103",
+          "created_at": "<volatile>",
+          "location_label": "Chembur, Mumbai",
+          "emergency_level": "URGENT",
+          "child_description": "Child observed hawking on moving bus, high risk of injury."
+        }
+      },
+      {
+        "id": "<volatile>",
+        "case_id": "<volatile>",
+        "assistance_type": "PCRN",
+        "distance_km": 2.3,
+        "status": "ACCEPTED",
+        "offered_at": "<volatile>",
+        "cases": {
+          "status": "VERIFICATION",
+          "case_code": "NR-DEMO-389",
+          "created_at": "<volatile>",
+          "location_label": "Bhandup, Mumbai",
+          "emergency_level": "URGENT",
+          "child_description": "Neighbours report children living alone with no adult guardian."
+        }
+      },
+      {
+        "id": "<volatile>",
+        "case_id": "<volatile>",
+        "assistance_type": "PCRN",
+        "distance_km": 1.5,
+        "status": "ACCEPTED",
+        "offered_at": "<volatile>",
+        "cases": {
+          "status": "ACCEPTED",
+          "case_code": "NR-DEMO-387",
+          "created_at": "<volatile>",
+          "location_label": "Bhandup, Mumbai",
+          "emergency_level": "IMMEDIATE",
+          "child_description": "Minor seen working at roadside eatery instead of attending school."
+        }
+      },
+      {
+        "id": "<volatile>",
+        "case_id": "<volatile>",
+        "assistance_type": "PCRN",
+        "distance_km": 1.1,
+        "status": "ACCEPTED",
+        "offered_at": "<volatile>",
+        "cases": {
+          "status": "NEEDS_SUPPORT",
+          "case_code": "NR-DEMO-336",
+          "created_at": "<volatile>",
+          "location_label": "Goregaon, Mumbai",
+          "emergency_level": "STANDARD",
+          "child_description": "Minor found alone at bus depot overnight, unable to locate family."
+        }
+      },
+      {
+        "id": "<volatile>",
+        "case_id": "<volatile>",
+        "assistance_type": "PCRN",
+        "distance_km": 1.1,
+        "status": "ACCEPTED",
+        "offered_at": "<volatile>",
+        "cases": {
+          "status": "NEEDS_SUPPORT",
+          "case_code": "NR-DEMO-006",
+          "created_at": "<volatile>",
+          "location_label": "Dadar East shanties",
+          "emergency_level": "URGENT",
+          "child_description": "Orphaned siblings living alone; neighbour reports no adult guardian since 2 days."
+        }
+      },
+      {
+        "id": "<volatile>",
+        "case_id": "<volatile>",
+        "assistance_type": "PCRN",
+        "distance_km": 1.9,
+        "status": "ACCEPTED",
+        "offered_at": "<volatile>",
+        "cases": {
+          "status": "NEEDS_SUPPORT",
+          "case_code": "NR-DEMO-178",
+          "created_at": "<volatile>",
+          "location_label": "Bandra, Mumbai",
+          "emergency_level": "URGENT",
+          "child_description": "Child begging near traffic signal; no guardian in sight."
+        }
+      },
+      {
+        "id": "<volatile>",
+        "case_id": "<volatile>",
+        "assistance_type": "PCRN",
+        "distance_km": 1.9,
+        "status": "ACCEPTED",
+        "offered_at": "<volatile>",
+        "cases": {
+          "status": "VERIFICATION",
+          "case_code": "NR-DEMO-363",
+          "created_at": "<volatile>",
+          "location_label": "Santacruz, Mumbai",
+          "emergency_level": "URGENT",
+          "child_description": "Suspicious strangers attempting to take child from community ground."
+        }
+      },
+      {
+        "id": "<volatile>",
+        "case_id": "<volatile>",
+        "assistance_type": "PCRN",
+        "distance_km": 1.5,
+        "status": "ACCEPTED",
+        "offered_at": "<volatile>",
+        "cases": {
+          "status": "NEEDS_SUPPORT",
+          "case_code": "NR-DEMO-022",
+          "created_at": "<volatile>",
+          "location_label": "Andheri West, Mumbai",
+          "emergency_level": "IMMEDIATE",
+          "child_description": "Runaway child found near temple complex; sheltering with local shopkeeper."
+        }
+      },
+      {
+        "id": "<volatile>",
+        "case_id": "<volatile>",
+        "assistance_type": "PCRN",
+        "distance_km": 1.9,
+        "status": "ACCEPTED",
+        "offered_at": "<volatile>",
+        "cases": {
+          "status": "VERIFIED",
+          "case_code": "NR-DEMO-008",
+          "created_at": "<volatile>",
+          "location_label": "Lower Parel residential",
+          "emergency_level": "URGENT",
+          "child_description": "Child domestic worker observed; no schooling, works from morning to late night."
+        }
+      },
+      {
+        "id": "<volatile>",
+        "case_id": "<volatile>",
+        "assistance_type": "PCRN",
+        "distance_km": 1.1,
+        "status": "ACCEPTED",
+        "offered_at": "<volatile>",
+        "cases": {
+          "status": "ORG_PENDING",
+          "case_code": "NR-DEMO-156",
+          "created_at": "<volatile>",
+          "location_label": "Worli, Mumbai",
+          "emergency_level": "IMMEDIATE",
+          "child_description": "Minor engaged in hazardous cleaning work at commercial premises."
+        }
+      },
+      {
+        "id": "<volatile>",
+        "case_id": "<volatile>",
+        "assistance_type": "PCRN",
+        "distance_km": 1.9,
+        "status": "ACCEPTED",
+        "offered_at": "<volatile>",
+        "cases": {
+          "status": "ORG_PENDING",
+          "case_code": "NR-DEMO-523",
+          "created_at": "<volatile>",
+          "location_label": "Dombivli, Mumbai",
+          "emergency_level": "STANDARD",
+          "child_description": "Runaway child found near temple complex; sheltering with local shopkeeper."
+        }
+      },
+      {
+        "id": "<volatile>",
+        "case_id": "<volatile>",
+        "assistance_type": "PCRN",
+        "distance_km": 1.1,
+        "status": "ACCEPTED",
+        "offered_at": "<volatile>",
+        "cases": {
+          "status": "VERIFIED",
+          "case_code": "NR-DEMO-286",
+          "created_at": "<volatile>",
+          "location_label": "Mulund, Mumbai",
+          "emergency_level": "URGENT",
+          "child_description": "Suspicious strangers attempting to take child from community ground."
+        }
+      },
+      {
+        "id": "<volatile>",
+        "case_id": "<volatile>",
+        "assistance_type": "PCRN",
+        "distance_km": 1.5,
+        "status": "ACCEPTED",
+        "offered_at": "<volatile>",
+        "cases": {
+          "status": "ORG_PENDING",
+          "case_code": "NR-DEMO-287",
+          "created_at": "<volatile>",
+          "location_label": "Mulund, Mumbai",
+          "emergency_level": "URGENT",
+          "child_description": "Child left unattended for several hours at residential complex."
+        }
+      },
+      {
+        "id": "<volatile>",
+        "case_id": "<volatile>",
+        "assistance_type": "PCRN",
+        "distance_km": 2.3,
+        "status": "OFFERED",
+        "offered_at": "<volatile>",
+        "cases": {
+          "status": "NOT_VERIFIED",
+          "case_code": "NR-DEMO-314",
+          "created_at": "<volatile>",
+          "location_label": "Borivali, Mumbai",
+          "emergency_level": "STANDARD",
+          "child_description": "Minor seen working at roadside eatery instead of attending school."
+        }
+      },
+      {
+        "id": "<volatile>",
+        "case_id": "<volatile>",
+        "assistance_type": "PCRN",
+        "distance_km": 2.3,
+        "status": "ACCEPTED",
+        "offered_at": "<volatile>",
+        "cases": {
+          "status": "VERIFIED",
+          "case_code": "NR-DEMO-234",
+          "created_at": "<volatile>",
+          "location_label": "Kurla, Mumbai",
+          "emergency_level": "URGENT",
+          "child_description": "Suspicious strangers attempting to take child from community ground."
+        }
+      },
+      {
+        "id": "<volatile>",
+        "case_id": "<volatile>",
+        "assistance_type": "PCRN",
+        "distance_km": 2.3,
+        "status": "ACCEPTED",
+        "offered_at": "<volatile>",
+        "cases": {
+          "status": "VERIFIED",
+          "case_code": "NR-DEMO-054",
+          "created_at": "<volatile>",
+          "location_label": "Andheri East, Mumbai",
+          "emergency_level": "URGENT",
+          "child_description": "Child observed hawking on moving bus, high risk of injury."
+        }
+      },
+      {
+        "id": "<volatile>",
+        "case_id": "<volatile>",
+        "assistance_type": "PCRN",
+        "distance_km": 1.1,
+        "status": "OFFERED",
+        "offered_at": "<volatile>",
+        "cases": {
+          "status": "NOT_VERIFIED",
+          "case_code": "NR-DEMO-211",
+          "created_at": "<volatile>",
+          "location_label": "Ghatkopar, Mumbai",
+          "emergency_level": "URGENT",
+          "child_description": "Child begging near traffic signal; no guardian in sight."
+        }
+      },
+      {
+        "id": "<volatile>",
+        "case_id": "<volatile>",
+        "assistance_type": "PCRN",
+        "distance_km": 1.5,
+        "status": "ACCEPTED",
+        "offered_at": "<volatile>",
+        "cases": {
+          "status": "ORG_PENDING",
+          "case_code": "NR-DEMO-157",
+          "created_at": "<volatile>",
+          "location_label": "Worli, Mumbai",
+          "emergency_level": "STANDARD",
+          "child_description": "Staff at school report child has not attended in over a month."
+        }
+      },
+      {
+        "id": "<volatile>",
+        "case_id": "<volatile>",
+        "assistance_type": "PCRN",
+        "distance_km": 0.7,
+        "status": "OFFERED",
+        "offered_at": "<volatile>",
+        "cases": {
+          "status": "NOT_VERIFIED",
+          "case_code": "NR-DEMO-470",
+          "created_at": "<volatile>",
+          "location_label": "Wadala, Mumbai",
+          "emergency_level": "STANDARD",
+          "child_description": "Child selling water bottles on footbridge during peak traffic."
+        }
+      },
+      {
+        "id": "<volatile>",
+        "case_id": "<volatile>",
+        "assistance_type": "PCRN",
+        "distance_km": 2.3,
+        "status": "ACCEPTED",
+        "offered_at": "<volatile>",
+        "cases": {
+          "status": "ORG_PENDING",
+          "case_code": "NR-DEMO-469",
+          "created_at": "<volatile>",
+          "location_label": "Wadala, Mumbai",
+          "emergency_level": "STANDARD",
+          "child_description": "Child accompanied by unknown adult acting suspiciously near park."
+        }
+      },
+      {
+        "id": "<volatile>",
+        "case_id": "<volatile>",
+        "assistance_type": "PCRN",
+        "distance_km": 1.1,
+        "status": "ACCEPTED",
+        "offered_at": "<volatile>",
+        "cases": {
+          "status": "VERIFIED",
+          "case_code": "NR-DEMO-261",
+          "created_at": "<volatile>",
+          "location_label": "Vikhroli, Mumbai",
+          "emergency_level": "URGENT",
+          "child_description": "Child selling water bottles on footbridge during peak traffic."
+        }
+      },
+      {
+        "id": "<volatile>",
+        "case_id": "<volatile>",
+        "assistance_type": "PCRN",
+        "distance_km": 1.9,
+        "status": "ACCEPTED",
+        "offered_at": "<volatile>",
+        "cases": {
+          "status": "VERIFIED",
+          "case_code": "NR-DEMO-418",
+          "created_at": "<volatile>",
+          "location_label": "Malad, Mumbai",
+          "emergency_level": "URGENT",
+          "child_description": "Child accompanied by unknown adult acting suspiciously near park."
+        }
+      },
+      {
+        "id": "<volatile>",
+        "case_id": "<volatile>",
+        "assistance_type": "PCRN",
+        "distance_km": 0.7,
+        "status": "ACCEPTED",
+        "offered_at": "<volatile>",
+        "cases": {
+          "status": "ORG_PENDING",
+          "case_code": "NR-DEMO-315",
+          "created_at": "<volatile>",
+          "location_label": "Borivali, Mumbai",
+          "emergency_level": "STANDARD",
+          "child_description": "Staff at school report child has not attended in over a month."
+        }
+      },
+      {
+        "id": "<volatile>",
+        "case_id": "<volatile>",
+        "assistance_type": "PCRN",
+        "distance_km": 0.7,
+        "status": "ACCEPTED",
+        "offered_at": "<volatile>",
+        "cases": {
+          "status": "INTERVENTION",
+          "case_code": "NR-DEMO-010",
+          "created_at": "<volatile>",
+          "location_label": "Chembur market",
+          "emergency_level": "STANDARD",
+          "child_description": "Child begging near market; neighbours report repeated behaviour over a month."
+        }
+      },
+      {
+        "id": "<volatile>",
+        "case_id": "<volatile>",
+        "assistance_type": "PCRN",
+        "distance_km": 1.5,
+        "status": "ACCEPTED",
+        "offered_at": "<volatile>",
+        "cases": {
+          "status": "FOLLOW_UP",
+          "case_code": "NR-DEMO-012",
+          "created_at": "<volatile>",
+          "location_label": "Kalwa, Thane",
+          "emergency_level": "STANDARD",
+          "child_description": "Child not attending school; family needs enrolment assistance and ration support."
+        }
+      },
+      {
+        "id": "<volatile>",
+        "case_id": "<volatile>",
+        "assistance_type": "PCRN",
+        "distance_km": 1.9,
+        "status": "ACCEPTED",
+        "offered_at": "<volatile>",
+        "cases": {
+          "status": "CLOSED",
+          "case_code": "NR-DEMO-013",
+          "created_at": "<volatile>",
+          "location_label": "Andheri bus stop",
+          "emergency_level": "URGENT",
+          "child_description": "Child left unattended at bus stop for hours; reunited with family."
+        }
+      },
+      {
+        "id": "<volatile>",
+        "case_id": "<volatile>",
+        "assistance_type": "PCRN",
+        "distance_km": 2.3,
+        "status": "ACCEPTED",
+        "offered_at": "<volatile>",
+        "cases": {
+          "status": "FOLLOW_UP",
+          "case_code": "NR-DEMO-369",
+          "created_at": "<volatile>",
+          "location_label": "Santacruz, Mumbai",
+          "emergency_level": "IMMEDIATE",
+          "child_description": "Minor found alone at bus depot overnight, unable to locate family."
+        }
+      },
+      {
+        "id": "<volatile>",
+        "case_id": "<volatile>",
+        "assistance_type": "PCRN",
+        "distance_km": 0.7,
+        "status": "ACCEPTED",
+        "offered_at": "<volatile>",
+        "cases": {
+          "status": "INTERVENTION",
+          "case_code": "NR-DEMO-160",
+          "created_at": "<volatile>",
+          "location_label": "Worli, Mumbai",
+          "emergency_level": "STANDARD",
+          "child_description": "Young child selling flowers/items at junction; school absenteeism suspected."
+        }
+      },
+      {
+        "id": "<volatile>",
+        "case_id": "<volatile>",
+        "assistance_type": "PCRN",
+        "distance_km": 1.5,
+        "status": "ACCEPTED",
+        "offered_at": "<volatile>",
+        "cases": {
+          "status": "ORG_PENDING",
+          "case_code": "NR-DEMO-032",
+          "created_at": "<volatile>",
+          "location_label": "Andheri West, Mumbai",
+          "emergency_level": "URGENT",
+          "child_description": "Child left unattended for several hours at residential complex."
+        }
+      },
+      {
+        "id": "<volatile>",
+        "case_id": "<volatile>",
+        "assistance_type": "PCRN",
+        "distance_km": 1.1,
+        "status": "ACCEPTED",
+        "offered_at": "<volatile>",
+        "cases": {
+          "status": "FOLLOW_UP",
+          "case_code": "NR-DEMO-186",
+          "created_at": "<volatile>",
+          "location_label": "Bandra, Mumbai",
+          "emergency_level": "URGENT",
+          "child_description": "Child domestic worker observed; no schooling, works long hours."
+        }
+      },
+      {
+        "id": "<volatile>",
+        "case_id": "<volatile>",
+        "assistance_type": "PCRN",
+        "distance_km": 2.3,
+        "status": "ACCEPTED",
+        "offered_at": "<volatile>",
+        "cases": {
+          "status": "INTERVENTION",
+          "case_code": "NR-DEMO-449",
+          "created_at": "<volatile>",
+          "location_label": "Byculla, Mumbai",
+          "emergency_level": "STANDARD",
+          "child_description": "Runaway child found near temple complex; sheltering with local shopkeeper."
+        }
+      },
+      {
+        "id": "<volatile>",
+        "case_id": "<volatile>",
+        "assistance_type": "PCRN",
+        "distance_km": 1.1,
+        "status": "ACCEPTED",
+        "offered_at": "<volatile>",
+        "cases": {
+          "status": "ORG_PENDING",
+          "case_code": "NR-DEMO-446",
+          "created_at": "<volatile>",
+          "location_label": "Byculla, Mumbai",
+          "emergency_level": "URGENT",
+          "child_description": "Staff at school report child has not attended in over a month."
+        }
+      },
+      {
+        "id": "<volatile>",
+        "case_id": "<volatile>",
+        "assistance_type": "PCRN",
+        "distance_km": 2.3,
+        "status": "ACCEPTED",
+        "offered_at": "<volatile>",
+        "cases": {
+          "status": "ORG_PENDING",
+          "case_code": "NR-DEMO-134",
+          "created_at": "<volatile>",
+          "location_label": "Lower Parel, Mumbai",
+          "emergency_level": "STANDARD",
+          "child_description": "Suspicious strangers attempting to take child from community ground."
+        }
+      },
+      {
+        "id": "<volatile>",
+        "case_id": "<volatile>",
+        "assistance_type": "PCRN",
+        "distance_km": 1.9,
+        "status": "ACCEPTED",
+        "offered_at": "<volatile>",
+        "cases": {
+          "status": "FOLLOW_UP",
+          "case_code": "NR-DEMO-033",
+          "created_at": "<volatile>",
+          "location_label": "Andheri West, Mumbai",
+          "emergency_level": "URGENT",
+          "child_description": "Child not enrolled in school; family needs enrolment assistance."
+        }
+      },
+      {
+        "id": "<volatile>",
+        "case_id": "<volatile>",
+        "assistance_type": "PCRN",
+        "distance_km": 1.9,
+        "status": "ACCEPTED",
+        "offered_at": "<volatile>",
+        "cases": {
+          "status": "ORG_PENDING",
+          "case_code": "NR-DEMO-318",
+          "created_at": "<volatile>",
+          "location_label": "Borivali, Mumbai",
+          "emergency_level": "IMMEDIATE",
+          "child_description": "Young child selling flowers/items at junction; school absenteeism suspected."
+        }
+      },
+      {
+        "id": "<volatile>",
+        "case_id": "<volatile>",
+        "assistance_type": "PCRN",
+        "distance_km": 0.7,
+        "status": "ACCEPTED",
+        "offered_at": "<volatile>",
+        "cases": {
+          "status": "ORG_PENDING",
+          "case_code": "NR-DEMO-395",
+          "created_at": "<volatile>",
+          "location_label": "Bhandup, Mumbai",
+          "emergency_level": "STANDARD",
+          "child_description": "Suspected child labour at nearby warehouse; minor appears under school age."
+        }
+      },
+      {
+        "id": "<volatile>",
+        "case_id": "<volatile>",
+        "assistance_type": "PCRN",
+        "distance_km": 1.5,
+        "status": "ACCEPTED",
+        "offered_at": "<volatile>",
+        "cases": {
+          "status": "ORG_PENDING",
+          "case_code": "NR-DEMO-267",
+          "created_at": "<volatile>",
+          "location_label": "Vikhroli, Mumbai",
+          "emergency_level": "STANDARD",
+          "child_description": "Suspected child labour at nearby warehouse; minor appears under school age."
+        }
+      },
+      {
+        "id": "<volatile>",
+        "case_id": "<volatile>",
+        "assistance_type": "PCRN",
+        "distance_km": 0.7,
+        "status": "ACCEPTED",
+        "offered_at": "<volatile>",
+        "cases": {
+          "status": "INTERVENTION",
+          "case_code": "NR-DEMO-420",
+          "created_at": "<volatile>",
+          "location_label": "Malad, Mumbai",
+          "emergency_level": "STANDARD",
+          "child_description": "Child begging near traffic signal; no guardian in sight."
+        }
+      },
+      {
+        "id": "<volatile>",
+        "case_id": "<volatile>",
+        "assistance_type": "PCRN",
+        "distance_km": 0.7,
+        "status": "ACCEPTED",
+        "offered_at": "<volatile>",
+        "cases": {
+          "status": "CLOSED",
+          "case_code": "NR-DEMO-015",
+          "created_at": "<volatile>",
+          "location_label": "Chembur ground",
+          "emergency_level": "URGENT",
+          "child_description": "Missing child reported at evening fair; located safely within hours."
+        }
+      },
+      {
+        "id": "<volatile>",
+        "case_id": "<volatile>",
+        "assistance_type": "PCRN",
+        "distance_km": 1.5,
+        "status": "ACCEPTED",
+        "offered_at": "<volatile>",
+        "cases": {
+          "status": "CLOSED",
+          "case_code": "NR-DEMO-017",
+          "created_at": "<volatile>",
+          "location_label": "Lower Parel Parade",
+          "emergency_level": "IMMEDIATE",
+          "child_description": "Suspected begging ring involving children near tourist site."
+        }
+      },
+      {
+        "id": "<volatile>",
+        "case_id": "<volatile>",
+        "assistance_type": "PCRN",
+        "distance_km": 1.9,
+        "status": "ACCEPTED",
+        "offered_at": "<volatile>",
+        "cases": {
+          "status": "FOLLOW_UP",
+          "case_code": "NR-DEMO-218",
+          "created_at": "<volatile>",
+          "location_label": "Ghatkopar, Mumbai",
+          "emergency_level": "STANDARD",
+          "child_description": "Child spotted alone at busy market during school hours, appeared distressed."
+        }
+      },
+      {
+        "id": "<volatile>",
+        "case_id": "<volatile>",
+        "assistance_type": "PCRN",
+        "distance_km": 1.1,
+        "status": "ACCEPTED",
+        "offered_at": "<volatile>",
+        "cases": {
+          "status": "FOLLOW_UP",
+          "case_code": "NR-DEMO-271",
+          "created_at": "<volatile>",
+          "location_label": "Vikhroli, Mumbai",
+          "emergency_level": "STANDARD",
+          "child_description": "Child selling water bottles on footbridge during peak traffic."
+        }
+      },
+      {
+        "id": "<volatile>",
+        "case_id": "<volatile>",
+        "assistance_type": "PCRN",
+        "distance_km": 1.5,
+        "status": "ACCEPTED",
+        "offered_at": "<volatile>",
+        "cases": {
+          "status": "CLOSED",
+          "case_code": "NR-DEMO-402",
+          "created_at": "<volatile>",
+          "location_label": "Bhandup, Mumbai",
+          "emergency_level": "URGENT",
+          "child_description": "Child begging near traffic signal; no guardian in sight."
+        }
+      },
+      {
+        "id": "<volatile>",
+        "case_id": "<volatile>",
+        "assistance_type": "PCRN",
+        "distance_km": 1.9,
+        "status": "ACCEPTED",
+        "offered_at": "<volatile>",
+        "cases": {
+          "status": "CLOSED",
+          "case_code": "NR-DEMO-018",
+          "created_at": "<volatile>",
+          "location_label": "Andheri bus depot",
+          "emergency_level": "URGENT",
+          "child_description": "Child observed without guardian overnight at bus depot."
+        }
+      },
+      {
+        "id": "<volatile>",
+        "case_id": "<volatile>",
+        "assistance_type": "PCRN",
+        "distance_km": 1.9,
+        "status": "ACCEPTED",
+        "offered_at": "<volatile>",
+        "cases": {
+          "status": "FOLLOW_UP",
+          "case_code": "NR-DEMO-503",
+          "created_at": "<volatile>",
+          "location_label": "Thane, Mumbai",
+          "emergency_level": "STANDARD",
+          "child_description": "Staff at school report child has not attended in over a month."
+        }
+      },
+      {
+        "id": "<volatile>",
+        "case_id": "<volatile>",
+        "assistance_type": "PCRN",
+        "distance_km": 0.7,
+        "status": "ACCEPTED",
+        "offered_at": "<volatile>",
+        "cases": {
+          "status": "FOLLOW_UP",
+          "case_code": "NR-DEMO-295",
+          "created_at": "<volatile>",
+          "location_label": "Mulund, Mumbai",
+          "emergency_level": "URGENT",
+          "child_description": "Child not enrolled in school; family needs enrolment assistance."
+        }
+      },
+      {
+        "id": "<volatile>",
+        "case_id": "<volatile>",
+        "assistance_type": "PCRN",
+        "distance_km": 1.5,
+        "status": "ACCEPTED",
+        "offered_at": "<volatile>",
+        "cases": {
+          "status": "CLOSED",
+          "case_code": "NR-DEMO-112",
+          "created_at": "<volatile>",
+          "location_label": "Chembur, Mumbai",
+          "emergency_level": "URGENT",
+          "child_description": "Young child selling flowers/items at junction; school absenteeism suspected."
+        }
+      },
+      {
+        "id": "<volatile>",
+        "case_id": "<volatile>",
+        "assistance_type": "PCRN",
+        "distance_km": 1.1,
+        "status": "ACCEPTED",
+        "offered_at": "<volatile>",
+        "cases": {
+          "status": "FOLLOW_UP",
+          "case_code": "NR-DEMO-321",
+          "created_at": "<volatile>",
+          "location_label": "Borivali, Mumbai",
+          "emergency_level": "STANDARD",
+          "child_description": "Suspected child labour at nearby warehouse; minor appears under school age."
+        }
+      },
+      {
+        "id": "<volatile>",
+        "case_id": "<volatile>",
+        "assistance_type": "PCRN",
+        "distance_km": 1.1,
+        "status": "ACCEPTED",
+        "offered_at": "<volatile>",
+        "cases": {
+          "status": "FOLLOW_UP",
+          "case_code": "NR-DEMO-086",
+          "created_at": "<volatile>",
+          "location_label": "Dadar, Mumbai",
+          "emergency_level": "STANDARD",
+          "child_description": "Child domestic worker observed; no schooling, works long hours."
+        }
+      },
+      {
+        "id": "<volatile>",
+        "case_id": "<volatile>",
+        "assistance_type": "PCRN",
+        "distance_km": 2.3,
+        "status": "ACCEPTED",
+        "offered_at": "<volatile>",
+        "cases": {
+          "status": "FOLLOW_UP",
+          "case_code": "NR-DEMO-349",
+          "created_at": "<volatile>",
+          "location_label": "Goregaon, Mumbai",
+          "emergency_level": "URGENT",
+          "child_description": "Suspected child labour at nearby warehouse; minor appears under school age."
+        }
+      },
+      {
+        "id": "<volatile>",
+        "case_id": "<volatile>",
+        "assistance_type": "PCRN",
+        "distance_km": 1.1,
+        "status": "ACCEPTED",
+        "offered_at": "<volatile>",
+        "cases": {
+          "status": "CLOSED",
+          "case_code": "NR-DEMO-531",
+          "created_at": "<volatile>",
+          "location_label": "Dombivli, Mumbai",
+          "emergency_level": "STANDARD",
+          "child_description": "Child observed hawking on moving bus, high risk of injury."
+        }
+      },
+      {
+        "id": "<volatile>",
+        "case_id": "<volatile>",
+        "assistance_type": "PCRN",
+        "distance_km": 1.5,
+        "status": "ACCEPTED",
+        "offered_at": "<volatile>",
+        "cases": {
+          "status": "CLOSED",
+          "case_code": "NR-DEMO-452",
+          "created_at": "<volatile>",
+          "location_label": "Byculla, Mumbai",
+          "emergency_level": "IMMEDIATE",
+          "child_description": "Minor involved in rag-picking during school hours."
+        }
+      },
+      {
+        "id": "<volatile>",
+        "case_id": "<volatile>",
+        "assistance_type": "PCRN",
+        "distance_km": 1.1,
+        "status": "ACCEPTED",
+        "offered_at": "<volatile>",
+        "cases": {
+          "status": "FOLLOW_UP",
+          "case_code": "NR-DEMO-191",
+          "created_at": "<volatile>",
+          "location_label": "Bandra, Mumbai",
+          "emergency_level": "IMMEDIATE",
+          "child_description": "Runaway child found near temple complex; sheltering with local shopkeeper."
+        }
+      },
+      {
+        "id": "<volatile>",
+        "case_id": "<volatile>",
+        "assistance_type": "PCRN",
+        "distance_km": 1.1,
+        "status": "ACCEPTED",
+        "offered_at": "<volatile>",
+        "cases": {
+          "status": "CLOSED",
+          "case_code": "NR-DEMO-141",
+          "created_at": "<volatile>",
+          "location_label": "Lower Parel, Mumbai",
+          "emergency_level": "STANDARD",
+          "child_description": "Suspicious strangers attempting to take child from community ground."
+        }
+      },
+      {
+        "id": "<volatile>",
+        "case_id": "<volatile>",
+        "assistance_type": "PCRN",
+        "distance_km": 1.9,
+        "status": "ACCEPTED",
+        "offered_at": "<volatile>",
+        "cases": {
+          "status": "FOLLOW_UP",
+          "case_code": "NR-DEMO-298",
+          "created_at": "<volatile>",
+          "location_label": "Mulund, Mumbai",
+          "emergency_level": "IMMEDIATE",
+          "child_description": "Child domestic worker observed; no schooling, works long hours."
+        }
+      },
+      {
+        "id": "<volatile>",
+        "case_id": "<volatile>",
+        "assistance_type": "PCRN",
+        "distance_km": 1.5,
+        "status": "ACCEPTED",
+        "offered_at": "<volatile>",
+        "cases": {
+          "status": "FOLLOW_UP",
+          "case_code": "NR-DEMO-477",
+          "created_at": "<volatile>",
+          "location_label": "Wadala, Mumbai",
+          "emergency_level": "URGENT",
+          "child_description": "Minor involved in rag-picking during school hours."
+        }
+      },
+      {
+        "id": "<volatile>",
+        "case_id": "<volatile>",
+        "assistance_type": "PCRN",
+        "distance_km": 1.1,
+        "status": "ACCEPTED",
+        "offered_at": "<volatile>",
+        "cases": {
+          "status": "CLOSED",
+          "case_code": "NR-DEMO-091",
+          "created_at": "<volatile>",
+          "location_label": "Dadar, Mumbai",
+          "emergency_level": "STANDARD",
+          "child_description": "Runaway child found near temple complex; sheltering with local shopkeeper."
+        }
+      },
+      {
+        "id": "<volatile>",
+        "case_id": "<volatile>",
+        "assistance_type": "PCRN",
+        "distance_km": 0.7,
+        "status": "ACCEPTED",
+        "offered_at": "<volatile>",
+        "cases": {
+          "status": "CLOSED",
+          "case_code": "NR-DEMO-170",
+          "created_at": "<volatile>",
+          "location_label": "Worli, Mumbai",
+          "emergency_level": "IMMEDIATE",
+          "child_description": "Suspected child labour at nearby warehouse; minor appears under school age."
+        }
+      },
+      {
+        "id": "<volatile>",
+        "case_id": "<volatile>",
+        "assistance_type": "PCRN",
+        "distance_km": 1.5,
+        "status": "ACCEPTED",
+        "offered_at": "<volatile>",
+        "cases": {
+          "status": "CLOSED",
+          "case_code": "NR-DEMO-457",
+          "created_at": "<volatile>",
+          "location_label": "Byculla, Mumbai",
+          "emergency_level": "URGENT",
+          "child_description": "Child selling water bottles on footbridge during peak traffic."
+        }
+      },
+      {
+        "id": "<volatile>",
+        "case_id": "<volatile>",
+        "assistance_type": "PCRN",
+        "distance_km": 1.5,
+        "status": "ACCEPTED",
+        "offered_at": "<volatile>",
+        "cases": {
+          "status": "CLOSED",
+          "case_code": "NR-DEMO-122",
+          "created_at": "<volatile>",
+          "location_label": "Chembur, Mumbai",
+          "emergency_level": "URGENT",
+          "child_description": "Child domestic worker observed; no schooling, works long hours."
+        }
+      },
+      {
+        "id": "<volatile>",
+        "case_id": "<volatile>",
+        "assistance_type": "PCRN",
+        "distance_km": 0.7,
+        "status": "ACCEPTED",
+        "offered_at": "<volatile>",
+        "cases": {
+          "status": "CLOSED",
+          "case_code": "NR-DEMO-040",
+          "created_at": "<volatile>",
+          "location_label": "Andheri West, Mumbai",
+          "emergency_level": "URGENT",
+          "child_description": "Runaway child found near temple complex; sheltering with local shopkeeper."
+        }
+      },
+      {
+        "id": "<volatile>",
+        "case_id": "<volatile>",
+        "assistance_type": "PCRN",
+        "distance_km": 0.7,
+        "status": "ACCEPTED",
+        "offered_at": "<volatile>",
+        "cases": {
+          "status": "CLOSED",
+          "case_code": "NR-DEMO-535",
+          "created_at": "<volatile>",
+          "location_label": "Dombivli, Mumbai",
+          "emergency_level": "STANDARD",
+          "child_description": "Minor engaged in hazardous cleaning work at commercial premises."
+        }
+      },
+      {
+        "id": "<volatile>",
+        "case_id": "<volatile>",
+        "assistance_type": "PCRN",
+        "distance_km": 1.9,
+        "status": "ACCEPTED",
+        "offered_at": "<volatile>",
+        "cases": {
+          "status": "CLOSED",
+          "case_code": "NR-DEMO-148",
+          "created_at": "<volatile>",
+          "location_label": "Lower Parel, Mumbai",
+          "emergency_level": "URGENT",
+          "child_description": "Minor found alone at bus depot overnight, unable to locate family."
+        }
+      },
+      {
+        "id": "<volatile>",
+        "case_id": "<volatile>",
+        "assistance_type": "PCRN",
+        "distance_km": 0.7,
+        "status": "ACCEPTED",
+        "offered_at": "<volatile>",
+        "cases": {
+          "status": "CLOSED",
+          "case_code": "NR-DEMO-065",
+          "created_at": "<volatile>",
+          "location_label": "Andheri East, Mumbai",
+          "emergency_level": "STANDARD",
+          "child_description": "Minor involved in rag-picking during school hours."
+        }
+      },
+      {
+        "id": "<volatile>",
+        "case_id": "<volatile>",
+        "assistance_type": "PCRN",
+        "distance_km": 1.5,
+        "status": "ACCEPTED",
+        "offered_at": "<volatile>",
+        "cases": {
+          "status": "CLOSED",
+          "case_code": "NR-DEMO-252",
+          "created_at": "<volatile>",
+          "location_label": "Kurla, Mumbai",
+          "emergency_level": "URGENT",
+          "child_description": "Child begging near traffic signal; no guardian in sight."
+        }
+      },
+      {
+        "id": "<volatile>",
+        "case_id": "<volatile>",
+        "assistance_type": "PCRN",
+        "distance_km": 0.7,
+        "status": "ACCEPTED",
+        "offered_at": "<volatile>",
+        "cases": {
+          "status": "CLOSED",
+          "case_code": "NR-DEMO-510",
+          "created_at": "<volatile>",
+          "location_label": "Thane, Mumbai",
+          "emergency_level": "URGENT",
+          "child_description": "Young child selling flowers/items at junction; school absenteeism suspected."
+        }
+      },
+      {
+        "id": "<volatile>",
+        "case_id": "<volatile>",
+        "assistance_type": "PCRN",
+        "distance_km": 1.1,
+        "status": "OFFERED",
+        "offered_at": "<volatile>",
+        "cases": {
+          "status": "NOT_VERIFIED",
+          "case_code": "NR-DEMO-566",
+          "created_at": "<volatile>",
+          "location_label": "Kalyan, Mumbai",
+          "emergency_level": "URGENT",
+          "child_description": "Child begging near traffic signal; no guardian in sight."
+        }
+      },
+      {
+        "id": "<volatile>",
+        "case_id": "<volatile>",
+        "assistance_type": "PCRN",
+        "distance_km": 2.3,
+        "status": "ACCEPTED",
+        "offered_at": "<volatile>",
+        "cases": {
+          "status": "CLOSED",
+          "case_code": "NR-DEMO-539",
+          "created_at": "<volatile>",
+          "location_label": "Colaba, Mumbai",
+          "emergency_level": "URGENT",
+          "child_description": "Child left unattended for several hours at residential complex."
+        }
+      },
+      {
+        "id": "<volatile>",
+        "case_id": "<volatile>",
+        "assistance_type": "PCRN",
+        "distance_km": 1.1,
+        "status": "OFFERED",
+        "offered_at": "<volatile>",
+        "cases": {
+          "status": "NOT_VERIFIED",
+          "case_code": "NR-DEMO-541",
+          "created_at": "<volatile>",
+          "location_label": "Colaba, Mumbai",
+          "emergency_level": "URGENT",
+          "child_description": "Child not enrolled in school; family needs enrolment assistance."
+        }
+      },
+      {
+        "id": "<volatile>",
+        "case_id": "<volatile>",
+        "assistance_type": "PCRN",
+        "distance_km": 0.7,
+        "status": "ACCEPTED",
+        "offered_at": "<volatile>",
+        "cases": {
+          "status": "CLOSED",
+          "case_code": "NR-DEMO-200",
+          "created_at": "<volatile>",
+          "location_label": "Bandra, Mumbai",
+          "emergency_level": "STANDARD",
+          "child_description": "Child begging near traffic signal; no guardian in sight."
+        }
+      },
+      {
+        "id": "<volatile>",
+        "case_id": "<volatile>",
+        "assistance_type": "PCRN",
+        "distance_km": 1.1,
+        "status": "ACCEPTED",
+        "offered_at": "<volatile>",
+        "cases": {
+          "status": "CLOSED",
+          "case_code": "NR-DEMO-431",
+          "created_at": "<volatile>",
+          "location_label": "Malad, Mumbai",
+          "emergency_level": "STANDARD",
+          "child_description": "Child repeatedly seen begging at metro station with group of adults."
+        }
+      },
+      {
+        "id": "<volatile>",
+        "case_id": "<volatile>",
+        "assistance_type": "PCRN",
+        "distance_km": 1.9,
+        "status": "ACCEPTED",
+        "offered_at": "<volatile>",
+        "cases": {
+          "status": "CLOSED",
+          "case_code": "NR-DEMO-043",
+          "created_at": "<volatile>",
+          "location_label": "Andheri West, Mumbai",
+          "emergency_level": "STANDARD",
+          "child_description": "Suspicious strangers attempting to take child from community ground."
+        }
+      },
+      {
+        "id": "<volatile>",
+        "case_id": "<volatile>",
+        "assistance_type": "PCRN",
+        "distance_km": 0.7,
+        "status": "ACCEPTED",
+        "offered_at": "<volatile>",
+        "cases": {
+          "status": "CLOSED",
+          "case_code": "NR-DEMO-405",
+          "created_at": "<volatile>",
+          "location_label": "Bhandup, Mumbai",
+          "emergency_level": "URGENT",
+          "child_description": "Suspicious strangers attempting to take child from community ground."
+        }
+      },
+      {
+        "id": "<volatile>",
+        "case_id": "<volatile>",
+        "assistance_type": "PCRN",
+        "distance_km": 1.5,
+        "status": "ACCEPTED",
+        "offered_at": "<volatile>",
+        "cases": {
+          "status": "CLOSED",
+          "case_code": "NR-DEMO-407",
+          "created_at": "<volatile>",
+          "location_label": "Bhandup, Mumbai",
+          "emergency_level": "STANDARD",
+          "child_description": "Child begging near traffic signal; no guardian in sight."
+        }
+      },
+      {
+        "id": "<volatile>",
+        "case_id": "<volatile>",
+        "assistance_type": "PCRN",
+        "distance_km": 0.7,
+        "status": "ACCEPTED",
+        "offered_at": "<volatile>",
+        "cases": {
+          "status": "CLOSED",
+          "case_code": "NR-DEMO-095",
+          "created_at": "<volatile>",
+          "location_label": "Dadar, Mumbai",
+          "emergency_level": "URGENT",
+          "child_description": "Suspicious strangers attempting to take child from community ground."
+        }
+      },
+      {
+        "id": "<volatile>",
+        "case_id": "<volatile>",
+        "assistance_type": "PCRN",
+        "distance_km": 1.5,
+        "status": "OFFERED",
+        "offered_at": "<volatile>",
+        "cases": {
+          "status": "NOT_VERIFIED",
+          "case_code": "NR-DEMO-302",
+          "created_at": "<volatile>",
+          "location_label": "Mulund, Mumbai",
+          "emergency_level": "STANDARD",
+          "child_description": "Child accompanied by unknown adult acting suspiciously near park."
+        }
+      },
+      {
+        "id": "<volatile>",
+        "case_id": "<volatile>",
+        "assistance_type": "PCRN",
+        "distance_km": 1.9,
+        "status": "ACCEPTED",
+        "offered_at": "<volatile>",
+        "cases": {
+          "status": "CLOSED",
+          "case_code": "NR-DEMO-118",
+          "created_at": "<volatile>",
+          "location_label": "Chembur, Mumbai",
+          "emergency_level": "STANDARD",
+          "child_description": "Child accompanied by unknown adult acting suspiciously near park."
+        }
+      },
+      {
+        "id": "<volatile>",
+        "case_id": "<volatile>",
+        "assistance_type": "PCRN",
+        "distance_km": 1.1,
+        "status": "OFFERED",
+        "offered_at": "<volatile>",
+        "cases": {
+          "status": "NOT_VERIFIED",
+          "case_code": "NR-DEMO-546",
+          "created_at": "<volatile>",
+          "location_label": "Colaba, Mumbai",
+          "emergency_level": "IMMEDIATE",
+          "child_description": "Child begging near traffic signal; no guardian in sight."
+        }
+      },
+      {
+        "id": "<volatile>",
+        "case_id": "<volatile>",
+        "assistance_type": "PCRN",
+        "distance_km": 2.3,
+        "status": "OFFERED",
+        "offered_at": "<volatile>",
+        "cases": {
+          "status": "NOT_VERIFIED",
+          "case_code": "NR-DEMO-569",
+          "created_at": "<volatile>",
+          "location_label": "Kalyan, Mumbai",
+          "emergency_level": "STANDARD",
+          "child_description": "Child domestic worker observed; no schooling, works long hours."
+        }
+      },
+      {
+        "id": "<volatile>",
+        "case_id": "<volatile>",
+        "assistance_type": "PCRN",
+        "distance_km": 1.5,
+        "status": "ACCEPTED",
+        "offered_at": "<volatile>",
+        "cases": {
+          "status": "CLOSED",
+          "case_code": "NR-DEMO-172",
+          "created_at": "<volatile>",
+          "location_label": "Worli, Mumbai",
+          "emergency_level": "URGENT",
+          "child_description": "Neighbours report children living alone with no adult guardian."
+        }
+      },
+      {
+        "id": "<volatile>",
+        "case_id": "<volatile>",
+        "assistance_type": "PCRN",
+        "distance_km": 2.3,
+        "status": "OFFERED",
+        "offered_at": "<volatile>",
+        "cases": {
+          "status": "NOT_VERIFIED",
+          "case_code": "NR-DEMO-069",
+          "created_at": "<volatile>",
+          "location_label": "Andheri East, Mumbai",
+          "emergency_level": "IMMEDIATE",
+          "child_description": "Child spotted alone at busy market during school hours, appeared distressed."
+        }
+      },
+      {
+        "id": "<volatile>",
+        "case_id": "<volatile>",
+        "assistance_type": "PCRN",
+        "distance_km": 2.3,
+        "status": "ACCEPTED",
+        "offered_at": "<volatile>",
+        "cases": {
+          "status": "CLOSED",
+          "case_code": "NR-DEMO-274",
+          "created_at": "<volatile>",
+          "location_label": "Vikhroli, Mumbai",
+          "emergency_level": "STANDARD",
+          "child_description": "Minor seen working at roadside eatery instead of attending school."
+        }
+      },
+      {
+        "id": "<volatile>",
+        "case_id": "<volatile>",
+        "assistance_type": "PCRN",
+        "distance_km": 1.5,
+        "status": "OFFERED",
+        "offered_at": "<volatile>",
+        "cases": {
+          "status": "NOT_VERIFIED",
+          "case_code": "NR-DEMO-377",
+          "created_at": "<volatile>",
+          "location_label": "Santacruz, Mumbai",
+          "emergency_level": "IMMEDIATE",
+          "child_description": "Young child selling flowers/items at junction; school absenteeism suspected."
+        }
+      },
+      {
+        "id": "<volatile>",
+        "case_id": "<volatile>",
+        "assistance_type": "PCRN",
+        "distance_km": 1.9,
+        "status": "OFFERED",
+        "offered_at": "<volatile>",
+        "cases": {
+          "status": "NOT_VERIFIED",
+          "case_code": "NR-DEMO-568",
+          "created_at": "<volatile>",
+          "location_label": "Kalyan, Mumbai",
+          "emergency_level": "STANDARD",
+          "child_description": "Child repeatedly seen begging at metro station with group of adults."
+        }
+      },
+      {
+        "id": "<volatile>",
+        "case_id": "<volatile>",
+        "assistance_type": "PCRN",
+        "distance_km": 1.9,
+        "status": "OFFERED",
+        "offered_at": "<volatile>",
+        "cases": {
+          "status": "NOT_VERIFIED",
+          "case_code": "NR-DEMO-563",
+          "created_at": "<volatile>",
+          "location_label": "Kalyan, Mumbai",
+          "emergency_level": "STANDARD",
+          "child_description": "Staff at school report child has not attended in over a month."
+        }
+      },
+      {
+        "id": "<volatile>",
+        "case_id": "<volatile>",
+        "assistance_type": "PCRN",
+        "distance_km": 2.3,
+        "status": "OFFERED",
+        "offered_at": "<volatile>",
+        "cases": {
+          "status": "NOT_VERIFIED",
+          "case_code": "NR-DEMO-564",
+          "created_at": "<volatile>",
+          "location_label": "Kalyan, Mumbai",
+          "emergency_level": "STANDARD",
+          "child_description": "Child begging near traffic signal; no guardian in sight."
+        }
+      },
+      {
+        "id": "<volatile>",
+        "case_id": "<volatile>",
+        "assistance_type": "PCRN",
+        "distance_km": 1.4,
+        "status": "ACCEPTED",
+        "offered_at": "<volatile>",
+        "cases": {
+          "status": "VERIFICATION",
+          "case_code": "NR-CT014",
+          "created_at": "<volatile>",
+          "location_label": "NR-CT fixture spot 14",
+          "emergency_level": "URGENT",
+          "child_description": "NR-CT contract fixture case 14: child welfare parity corpus entry."
+        }
+      },
+      {
+        "id": "<volatile>",
+        "case_id": "<volatile>",
+        "assistance_type": "PCRN",
+        "distance_km": 1.3,
+        "status": "ACCEPTED",
+        "offered_at": "<volatile>",
+        "cases": {
+          "status": "CLOSED",
+          "case_code": "NR-CT013",
+          "created_at": "<volatile>",
+          "location_label": "NR-CT fixture spot 13",
+          "emergency_level": "STANDARD",
+          "child_description": "NR-CT contract fixture case 13: child welfare parity corpus entry."
+        }
+      },
+      {
+        "id": "<volatile>",
+        "case_id": "<volatile>",
+        "assistance_type": "PCRN",
+        "distance_km": 1.2,
+        "status": "ACCEPTED",
+        "offered_at": "<volatile>",
+        "cases": {
+          "status": "ACCEPTED",
+          "case_code": "NR-CT005",
+          "created_at": "<volatile>",
+          "location_label": "NR-CT fixture spot 5",
+          "emergency_level": "STANDARD",
+          "child_description": "NR-CT contract fixture case 5: child welfare parity corpus entry."
+        }
+      },
+      {
+        "id": "<volatile>",
+        "case_id": "<volatile>",
+        "assistance_type": "PCRN",
+        "distance_km": 1.1,
+        "status": "OFFERED",
+        "offered_at": "<volatile>",
+        "cases": {
+          "status": "ASSIGNED",
+          "case_code": "NR-CT004",
+          "created_at": "<volatile>",
+          "location_label": "NR-CT fixture spot 4",
+          "emergency_level": "URGENT",
+          "child_description": "NR-CT contract fixture case 4: child welfare parity corpus entry."
+        }
+      }
+    ]
+  },
+  "meta": {
+    "capturedAt": "2026-11-09T13:08:56.368Z",
+    "volatileKeys": [
+      "case_id",
+      "created_at",
+      "id",
+      "offered_at"
+    ],
+    "dynamicParams": [],
+    "notes": "seed assignments for pcrn1 (CT004/005/013); availability window ignored by design"
+  }
+}

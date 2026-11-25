@@ -1,0 +1,28 @@
+{
+  "id": "post-ngo-areas",
+  "variant": "default",
+  "method": "POST",
+  "path": "/api/ngo/areas",
+  "auth": "ngo",
+  "phase": "write",
+  "request": {
+    "body": {
+      "area_name": "NR-CT Harness Area"
+    }
+  },
+  "response": {
+    "status": 201,
+    "body": {
+      "id": "<volatile>",
+      "area_name": "NR-CT Harness Area"
+    }
+  },
+  "meta": {
+    "capturedAt": "2026-11-09T13:09:24.619Z",
+    "volatileKeys": [
+      "id"
+    ],
+    "dynamicParams": [],
+    "notes": "W16; upsert on (organization_id, area_name)"
+  }
+}

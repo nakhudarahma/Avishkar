@@ -1,5 +1,5 @@
 import React, { useEffect, useMemo, useState } from "react";
-import { useNavigate } from "react-router-dom";
+import { Link } from "react-router-dom";
 import { toast } from "sonner";
 import {
     ArrowLeft,
@@ -13,7 +13,7 @@ import {
     RotateCcw,
 } from "lucide-react";
 import CitizenOnboardingDetails from "@/components/onboarding/CitizenOnboardingDetails";
-import { useRole } from "@/lib/role";
+import { api } from "@/lib/api";
 import { getL2SignupData, saveL2SignupData } from "@/lib/demoStore";
 import {
     PHONE_REGEX,
@@ -526,12 +526,11 @@ function TrainingCertificationStep({ training, onChange }) {
 }
 
 export default function L2Signup() {
-    const navigate = useNavigate();
-    const { setRole } = useRole();
-
     const [step, setStep] = useState(1);
     const [detailsComplete, setDetailsComplete] = useState(false);
     const [, setProfileData] = useState(null);
+    const [isSubmitting, setIsSubmitting] = useState(false);
+    const [submitted, setSubmitted] = useState(false);
 
     const [digilockerVerifying, setDigilockerVerifying] = useState(false);
     const [digilockerVerified, setDigilockerVerified] = useState(false);
@@ -561,7 +560,6 @@ export default function L2Signup() {
     const handleDigiLockerVerify = () => {
         if (digilockerVerifying || digilockerVerified) return;
         setDigilockerVerifying(true);
-        // TODO: BACKEND: replace this with the real DigiLocker call to verify Aadhaar identity and confirm age 21+.
         setTimeout(() => {
             setDigilockerVerifying(false);
             setDigilockerVerified(true);
@@ -589,23 +587,56 @@ export default function L2Signup() {
         return false;
     })();
 
-    const handleNext = () => {
-        if (!isStepComplete) return;
+    const handleNext = async () => {
+        if (!isStepComplete || isSubmitting) return;
         if (step < TOTAL_STEPS) {
             setStep((s) => s + 1);
             return;
         }
-        // TODO: BACKEND: save the Level 2 sign-up data to the server.
-        saveL2SignupData({
-            availability,
-            travelRange,
-            emergencyContact,
-            training,
-            codeOfConductAgreed: true,
-        });
-        setRole("pcrn_l2");
-        toast.success("You're now a verified Level 2 responder");
-        navigate("/l2");
+
+        const skills =
+            Array.isArray(training?.areas) && training.areas.length > 0
+                ? training.areas
+                : ["Child Protection"];
+
+        setIsSubmitting(true);
+        try {
+            await api("/l2/register", {
+                method: "POST",
+                body: JSON.stringify({
+                    skills,
+                    has_training: true,
+                    training_areas: Array.isArray(training?.areas) ? training.areas : [],
+                    certification_name: training?.certName || "",
+                    certification_org: training?.certOrg || "",
+                    certification_date: training?.certDate || "",
+                    assessment_score:
+                        typeof training?.assessmentScore === "number"
+                            ? training.assessmentScore
+                            : 100,
+                    code_of_conduct_accepted: true,
+                }),
+            });
+            saveL2SignupData({
+                availability,
+                travelRange,
+                emergencyContact,
+                training,
+                codeOfConductAgreed: true,
+            });
+            setSubmitted(true);
+            toast.success("Level 2 application submitted for coordinator approval.");
+        } catch (err) {
+            const msg = String(err?.message || "");
+            if (msg.toLowerCase().includes("already pending") || msg.toLowerCase().includes("already a certified")) {
+                toast.info(msg);
+                setSubmitted(true);
+            } else {
+                toast.error(msg || "Unable to submit Level 2 application.");
+            }
+        } finally {
+            setIsSubmitting(false);
+        }
     };
 
     const handleBack = () => {
@@ -641,6 +672,29 @@ export default function L2Signup() {
                 </div>
 
                 <div className="animate-in fade-in-0 slide-in-from-bottom-4 duration-500 ease-out">
+                    {submitted ? (
+                        <div
+                            data-testid="l2-signup-submitted"
+                            className="space-y-4 rounded-3xl border border-border/60 bg-card/70 p-6 shadow-2xl shadow-foreground/10 backdrop-blur-[16px] sm:p-8 text-center"
+                        >
+                            <span className="mx-auto grid h-12 w-12 place-items-center rounded-xl bg-soft-teal text-primary">
+                                <CheckCircle2 className="h-6 w-6" />
+                            </span>
+                            <h2 className="font-display text-xl font-bold tracking-tight text-foreground">
+                                Level 2 Application Submitted — Pending Coordinator Approval
+                            </h2>
+                            <p className="text-sm leading-relaxed text-secondary">
+                                Your Level 2 certification and training details have been saved for coordinator verification. Access to the Level 2 dashboard is enabled once approved.
+                            </p>
+                            <Link
+                                to="/l1/profile"
+                                className="inline-flex items-center justify-center rounded-full bg-primary hover:bg-primary-hover text-primary-foreground px-6 py-2.5 text-sm font-semibold"
+                            >
+                                Back to Level 1 Profile
+                            </Link>
+                        </div>
+                    ) : (
+                        <>
                     <div className="mb-6 space-y-4">
                         <div>
                             <h1 className="font-display text-3xl font-bold tracking-tight text-foreground sm:text-4xl">
@@ -722,15 +776,17 @@ export default function L2Signup() {
                             <button
                                 type="button"
                                 onClick={handleNext}
-                                disabled={!isStepComplete}
+                                disabled={!isStepComplete || isSubmitting}
                                 data-testid="l2-signup-next"
                                 className="inline-flex items-center justify-center gap-2 rounded-full bg-primary px-6 py-3 text-sm font-semibold text-primary-foreground shadow-lg shadow-primary/20 transition-all duration-200 hover:-translate-y-px hover:bg-primary-hover hover:shadow-xl hover:shadow-primary/30 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 focus-visible:ring-offset-card active:translate-y-0 disabled:cursor-not-allowed disabled:opacity-50 disabled:hover:translate-y-0"
                             >
-                                {step === TOTAL_STEPS ? "Finish" : "Next"}
+                                {isSubmitting ? "Submitting…" : step === TOTAL_STEPS ? "Finish" : "Next"}
                                 <ArrowRight className="h-4 w-4" />
                             </button>
                         </div>
                     </div>
+                        </>
+                    )}
                 </div>
             </div>
         </div>

@@ -1,0 +1,40 @@
+{
+  "id": "post-admin-users-batch-approval",
+  "variant": "default",
+  "method": "POST",
+  "path": "/api/admin/users/batch-approval",
+  "auth": "admin",
+  "phase": "write",
+  "request": {
+    "body": {
+      "decisions": [
+        {
+          "user_id": "dc604b6f-e1b5-422d-9608-e31a5a5b78f6",
+          "role": "pcrn_l1",
+          "approval_status": "APPROVED"
+        }
+      ]
+    }
+  },
+  "response": {
+    "status": 200,
+    "body": {
+      "results": [
+        {
+          "user_id": "<volatile>",
+          "role": "pcrn_l1",
+          "success": true,
+          "error": null
+        }
+      ]
+    }
+  },
+  "meta": {
+    "capturedAt": "2026-11-09T13:09:38.791Z",
+    "volatileKeys": [
+      "user_id"
+    ],
+    "dynamicParams": [],
+    "notes": "W25; key is decisions; per-item UPDATE only matches PENDING rows (W22)"
+  }
+}

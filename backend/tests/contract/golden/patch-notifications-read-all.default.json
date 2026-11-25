@@ -1,0 +1,21 @@
+{
+  "id": "patch-notifications-read-all",
+  "variant": "default",
+  "method": "PATCH",
+  "path": "/api/notifications/read-all",
+  "auth": "citizen",
+  "phase": "write",
+  "request": {},
+  "response": {
+    "status": 200,
+    "body": {
+      "message": "All notifications marked as read"
+    }
+  },
+  "meta": {
+    "capturedAt": "2026-11-09T13:09:15.301Z",
+    "volatileKeys": [],
+    "dynamicParams": [],
+    "notes": "W11"
+  }
+}

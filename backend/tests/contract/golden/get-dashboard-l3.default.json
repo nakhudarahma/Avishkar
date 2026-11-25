@@ -1,0 +1,24 @@
+{
+  "id": "get-dashboard-l3",
+  "variant": "default",
+  "method": "GET",
+  "path": "/api/dashboard/l3",
+  "auth": "admin",
+  "phase": "read",
+  "request": {},
+  "response": {
+    "status": 200,
+    "body": {
+      "active": 242,
+      "highPriority": 136,
+      "completed": 234,
+      "total": 621
+    }
+  },
+  "meta": {
+    "capturedAt": "2026-11-09T13:08:39.295Z",
+    "volatileKeys": [],
+    "dynamicParams": [],
+    "notes": "no pcrn_l3 fixture; admin passes the guard"
+  }
+}

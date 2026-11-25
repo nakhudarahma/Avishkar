@@ -1,0 +1,31 @@
+{
+  "id": "delete-cases-id",
+  "variant": "admin",
+  "method": "DELETE",
+  "path": "/api/cases/<adminCaseId>",
+  "auth": "admin",
+  "phase": "write",
+  "request": {},
+  "response": {
+    "status": 200,
+    "body": {
+      "case_id": "<volatile>",
+      "deleted": true
+    }
+  },
+  "meta": {
+    "capturedAt": "2026-11-09T13:09:19.927Z",
+    "volatileKeys": [
+      "case_id"
+    ],
+    "dynamicParams": [
+      {
+        "marker": "adminCaseId",
+        "usage": [
+          "path"
+        ]
+      }
+    ],
+    "notes": "W13"
+  }
+}

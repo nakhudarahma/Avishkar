@@ -1,0 +1,25 @@
+{
+  "id": "get-analytics-blind-spots",
+  "variant": "bad-query",
+  "method": "GET",
+  "path": "/api/analytics/blind-spots",
+  "auth": "admin",
+  "phase": "read",
+  "request": {
+    "query": {
+      "window_days": "0"
+    }
+  },
+  "response": {
+    "status": 400,
+    "body": {
+      "error": "Invalid parameters"
+    }
+  },
+  "meta": {
+    "capturedAt": "2026-11-09T13:07:50.220Z",
+    "volatileKeys": [],
+    "dynamicParams": [],
+    "notes": "window_days must be int > 0 → 400 Invalid parameters"
+  }
+}

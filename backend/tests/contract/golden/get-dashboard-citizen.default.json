@@ -1,0 +1,26 @@
+{
+  "id": "get-dashboard-citizen",
+  "variant": "default",
+  "method": "GET",
+  "path": "/api/dashboard/citizen",
+  "auth": "citizen",
+  "phase": "read",
+  "request": {},
+  "response": {
+    "status": 200,
+    "body": {
+      "submitted": 212,
+      "verified": 124,
+      "connected": 52,
+      "closed": 52,
+      "avgResponseMinutes": "<volatile>"
+    }
+  },
+  "meta": {
+    "capturedAt": "2026-11-09T13:08:35.279Z",
+    "volatileKeys": [
+      "avgResponseMinutes"
+    ],
+    "dynamicParams": []
+  }
+}

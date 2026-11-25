@@ -1,0 +1,26 @@
+{
+  "id": "post-auth-login",
+  "variant": "invalid",
+  "method": "POST",
+  "path": "/api/auth/login",
+  "auth": "public",
+  "phase": "auth",
+  "request": {
+    "body": {
+      "email": "citizen@nirikshan.demo",
+      "password": "WrongPassword1"
+    }
+  },
+  "response": {
+    "status": 401,
+    "body": {
+      "error": "Invalid credentials"
+    }
+  },
+  "meta": {
+    "capturedAt": "2026-11-09T13:07:42.647Z",
+    "volatileKeys": [],
+    "dynamicParams": [],
+    "notes": "401 Invalid credentials; counts against the auth budget"
+  }
+}

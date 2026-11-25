@@ -1,0 +1,43 @@
+{
+  "id": "get-analytics-blind-spots",
+  "variant": "default",
+  "method": "GET",
+  "path": "/api/analytics/blind-spots",
+  "auth": "admin",
+  "phase": "read",
+  "request": {},
+  "response": {
+    "status": 200,
+    "body": [
+      {
+        "area_center_latitude": 19.225,
+        "area_center_longitude": 73.125,
+        "status": "INSUFFICIENT EVIDENCE",
+        "historical_reporting_coverage": 9,
+        "recent_observation_coverage": 1,
+        "note": "Significant drop in reporting density compared to historical baseline. May indicate a blind spot."
+      },
+      {
+        "area_center_latitude": 18.925,
+        "area_center_longitude": 72.825,
+        "status": "INSUFFICIENT EVIDENCE",
+        "historical_reporting_coverage": 7,
+        "recent_observation_coverage": 0,
+        "note": "Significant drop in reporting density compared to historical baseline. May indicate a blind spot."
+      },
+      {
+        "area_center_latitude": 19.025000000000002,
+        "area_center_longitude": 73.025,
+        "status": "INSUFFICIENT EVIDENCE",
+        "historical_reporting_coverage": 12,
+        "recent_observation_coverage": 0,
+        "note": "Significant drop in reporting density compared to historical baseline. May indicate a blind spot."
+      }
+    ]
+  },
+  "meta": {
+    "capturedAt": "2026-11-09T13:07:48.833Z",
+    "volatileKeys": [],
+    "dynamicParams": []
+  }
+}

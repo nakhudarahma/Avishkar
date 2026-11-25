@@ -1,0 +1,36 @@
+{
+  "id": "post-auth-register",
+  "variant": "valid",
+  "method": "POST",
+  "path": "/api/auth/register",
+  "auth": "public",
+  "phase": "write",
+  "request": {
+    "body": {
+      "full_name": "Contract Harness User",
+      "mobile_number": "+911111199991",
+      "email": "ct-register-valid@nirikshan.demo",
+      "dob": "1995-04-04",
+      "city_district": "Mumbai",
+      "state": "Maharashtra",
+      "password": "ContractPass123",
+      "consent_terms": true,
+      "consent_reporting": true
+    }
+  },
+  "response": {
+    "status": 201,
+    "body": {
+      "id": "<volatile>",
+      "message": "Registration successful. You can now sign in with your email."
+    }
+  },
+  "meta": {
+    "capturedAt": "2026-11-09T13:09:58.984Z",
+    "volatileKeys": [
+      "id"
+    ],
+    "dynamicParams": [],
+    "notes": "post-write so read goldens stay seed-pure; creates ct-register-* user (seed removes it)"
+  }
+}

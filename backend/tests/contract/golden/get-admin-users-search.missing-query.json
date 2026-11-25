@@ -1,0 +1,21 @@
+{
+  "id": "get-admin-users-search",
+  "variant": "missing-query",
+  "method": "GET",
+  "path": "/api/admin/users/search",
+  "auth": "admin",
+  "phase": "read",
+  "request": {},
+  "response": {
+    "status": 400,
+    "body": {
+      "error": "Provide a search query (q) or role filter"
+    }
+  },
+  "meta": {
+    "capturedAt": "2026-11-09T13:08:10.409Z",
+    "volatileKeys": [],
+    "dynamicParams": [],
+    "notes": "q or role required → 400 Provide a search query (q) or role filter"
+  }
+}

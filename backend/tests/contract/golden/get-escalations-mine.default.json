@@ -1,0 +1,19 @@
+{
+  "id": "get-escalations-mine",
+  "variant": "default",
+  "method": "GET",
+  "path": "/api/escalations/mine",
+  "auth": "pcrn2",
+  "phase": "read",
+  "request": {},
+  "response": {
+    "status": 200,
+    "body": []
+  },
+  "meta": {
+    "capturedAt": "2026-11-09T13:08:43.473Z",
+    "volatileKeys": [],
+    "dynamicParams": [],
+    "notes": "claim happens in the write phase → read phase sees []"
+  }
+}

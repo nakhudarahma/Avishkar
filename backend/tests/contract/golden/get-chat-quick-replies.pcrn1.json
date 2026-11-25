@@ -1,0 +1,24 @@
+{
+  "id": "get-chat-quick-replies",
+  "variant": "pcrn1",
+  "method": "GET",
+  "path": "/api/chat/quick-replies",
+  "auth": "pcrn1",
+  "phase": "read",
+  "request": {},
+  "response": {
+    "status": 200,
+    "body": [
+      "On my way",
+      "I've arrived",
+      "Child is safe with me",
+      "Need additional help"
+    ]
+  },
+  "meta": {
+    "capturedAt": "2026-11-09T13:08:29.567Z",
+    "volatileKeys": [],
+    "dynamicParams": [],
+    "notes": "quick replies are chosen by primary role"
+  }
+}

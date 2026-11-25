@@ -1,0 +1,35 @@
+{
+  "id": "get-admin-users-search",
+  "variant": "by-query",
+  "method": "GET",
+  "path": "/api/admin/users/search",
+  "auth": "admin",
+  "phase": "read",
+  "request": {
+    "query": {
+      "q": "Ravi"
+    }
+  },
+  "response": {
+    "status": 200,
+    "body": [
+      {
+        "user_id": "<volatile>",
+        "role": "pcrn_l1",
+        "is_active": true,
+        "approval_status": "APPROVED",
+        "created_at": "<volatile>",
+        "full_name": "Ravi PCRN-L1",
+        "mobile_number": "+911111100021"
+      }
+    ]
+  },
+  "meta": {
+    "capturedAt": "2026-11-09T13:08:09.350Z",
+    "volatileKeys": [
+      "created_at",
+      "user_id"
+    ],
+    "dynamicParams": []
+  }
+}

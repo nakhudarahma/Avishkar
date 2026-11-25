@@ -1,0 +1,32 @@
+{
+  "id": "put-responders-location",
+  "variant": "default",
+  "method": "PUT",
+  "path": "/api/responders/location",
+  "auth": "pcrn1",
+  "phase": "write",
+  "request": {
+    "body": {
+      "latitude": 19.078,
+      "longitude": 72.879
+    }
+  },
+  "response": {
+    "status": 200,
+    "body": {
+      "responder_id": "<volatile>",
+      "latitude": 19.078,
+      "longitude": 72.879,
+      "recorded_at": "<volatile>"
+    }
+  },
+  "meta": {
+    "capturedAt": "2026-11-09T13:09:29.184Z",
+    "volatileKeys": [
+      "recorded_at",
+      "responder_id"
+    ],
+    "dynamicParams": [],
+    "notes": "W18; upsert + rerouteStuck side effects"
+  }
+}

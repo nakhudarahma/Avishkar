@@ -8,6 +8,7 @@ import { ToneBadge } from "@/components/StatusBadge";
 import { Folder, ArrowRight, FileText, Trash2, Plus, CheckCircle2, Clock } from "lucide-react";
 import { L1_CASES, L1_REQUESTS } from "@/lib/roleData";
 import { OBSERVATIONS } from "@/lib/mockData";
+import { api, getAccessToken } from "@/lib/api";
 import { getDrafts, deleteDraft } from "@/lib/draftsStore";
 import { getL1AssistedHandedOff, L1_ASSIST_UPDATED_EVENT } from "@/lib/l1AssistanceStore";
 import { getL2ResolvedCases, L2_CASES_UPDATED_EVENT } from "@/lib/l2ActiveCasesStore";
@@ -80,44 +81,101 @@ function AssistedHandoffCard({ item }) {
 
 export default function L1Cases() {
     const navigate = useNavigate();
+    const online = Boolean(getAccessToken());
     const [tab, setTab] = useState("pending");
     const [drafts, setDrafts] = useState([]);
     const [handedOff, setHandedOff] = useState([]);
     const [resolvedCases, setResolvedCases] = useState([]);
+    const [liveCases, setLiveCases] = useState([]);
+    const [liveQueue, setLiveQueue] = useState([]);
 
     useEffect(() => {
-        const sync = () => {
-            setDrafts(getDrafts());
-            setHandedOff(getL1AssistedHandedOff());
-            setResolvedCases(getL2ResolvedCases());
-        };
-        sync();
-        window.addEventListener(L1_ASSIST_UPDATED_EVENT, sync);
-        window.addEventListener(L2_CASES_UPDATED_EVENT, sync);
+        if (!online) {
+            const sync = () => {
+                setDrafts(getDrafts());
+                setHandedOff(getL1AssistedHandedOff());
+                setResolvedCases(getL2ResolvedCases());
+            };
+            sync();
+            window.addEventListener(L1_ASSIST_UPDATED_EVENT, sync);
+            window.addEventListener(L2_CASES_UPDATED_EVENT, sync);
+            return () => {
+                window.removeEventListener(L1_ASSIST_UPDATED_EVENT, sync);
+                window.removeEventListener(L2_CASES_UPDATED_EVENT, sync);
+            };
+        }
+        setDrafts(getDrafts());
+        let active = true;
+        Promise.all([
+            api("/cases").catch(() => []),
+            api("/responders/queue").catch(() => []),
+        ]).then(([casesData, queueData]) => {
+            if (!active) return;
+            setLiveCases(Array.isArray(casesData) ? casesData : []);
+            setLiveQueue(Array.isArray(queueData) ? queueData : []);
+        });
         return () => {
-            window.removeEventListener(L1_ASSIST_UPDATED_EVENT, sync);
-            window.removeEventListener(L2_CASES_UPDATED_EVENT, sync);
+            active = false;
         };
-    }, [tab]);
+    }, [tab, online]);
 
-    const casesMap = {
-        pending: L1_REQUESTS.map((r) => ({
-            id: r.id,
-            concern: r.concern,
-            area: r.area,
-            date: r.time,
-            status: r.priority === "urgent" || r.emergency ? "emergency" : "offered",
-            priority: r.priority,
-            isPendingRequest: true,
-        })),
-        assisted: [...handedOff, ...(L1_CASES.assisted || [])],
-        reported: L1_CASES.reported || [],
-        completed: L1_CASES.completed || [],
-    };
+    const mappedOnlinePending = liveQueue
+        .filter((r) => r.status === "OFFERED")
+        .map((r) => {
+            const c = Array.isArray(r.cases) ? r.cases[0] : r.cases;
+            if (!c) return null;
+            const urgent = c.emergency_level === "IMMEDIATE";
+            return {
+                id: c.case_code || r.case_id,
+                concern: (c.child_description || "Assistance request").split(/[.!?]/)[0],
+                area: c.location_label || "Location withheld",
+                date: r.offered_at ? new Date(r.offered_at).toLocaleDateString("en-IN") : "Recently",
+                status: urgent ? "emergency" : "offered",
+                priority: urgent ? "urgent" : c.emergency_level === "URGENT" ? "high" : "medium",
+                isPendingRequest: true,
+            };
+        })
+        .filter(Boolean);
 
-    // TODO: BACKEND: a case moves to "Completed" only when the Level 3 professional/NGO confirms/resolves the outcome.
-    const completedFromStore = resolvedCases;
-    const staticCompleted = (L1_CASES.completed || []).filter(
+    const mappedOnlineCases = liveCases.map((c) => ({
+        id: c.case_code || c.id,
+        concern: (c.child_description || "Child welfare concern").split(/[.!?]/)[0],
+        area: c.location_label || "Area withheld",
+        date: c.created_at ? new Date(c.created_at).toLocaleDateString("en-IN") : "",
+        status: (c.status || "under_review").toLowerCase(),
+        priority: c.emergency_level === "IMMEDIATE" ? "urgent" : c.emergency_level === "URGENT" ? "high" : "medium",
+    }));
+
+    const casesMap = online
+        ? {
+              pending: mappedOnlinePending,
+              assisted: mappedOnlineCases.filter((c) =>
+                  ["accepted", "verification", "verified", "needs_support", "org_pending", "intervention", "follow_up"].includes(c.status),
+              ),
+              reported: mappedOnlineCases.filter((c) =>
+                  ["submitted", "pending_routing", "routing", "assigned"].includes(c.status),
+              ),
+              completed: mappedOnlineCases.filter((c) =>
+                  ["closed", "not_verified", "cancelled"].includes(c.status),
+              ),
+          }
+        : {
+              pending: L1_REQUESTS.map((r) => ({
+                  id: r.id,
+                  concern: r.concern,
+                  area: r.area,
+                  date: r.time,
+                  status: r.priority === "urgent" || r.emergency ? "emergency" : "offered",
+                  priority: r.priority,
+                  isPendingRequest: true,
+              })),
+              assisted: [...handedOff, ...(L1_CASES.assisted || [])],
+              reported: L1_CASES.reported || [],
+              completed: L1_CASES.completed || [],
+          };
+
+    const completedFromStore = online ? [] : resolvedCases;
+    const staticCompleted = (casesMap.completed || []).filter(
         (c) => !completedFromStore.some((r) => r.id === c.id)
     );
     const completedList = [...completedFromStore, ...staticCompleted];
@@ -143,28 +201,28 @@ export default function L1Cases() {
                         data-testid="l1-tab-pending"
                         className="data-[state=active]:bg-soft-teal data-[state=active]:text-primary rounded-lg px-4 py-2 text-sm font-medium"
                     >
-                        Pending Requests ({L1_REQUESTS.length})
+                        Pending Requests ({casesMap.pending.length})
                     </TabsTrigger>
                     <TabsTrigger
                         value="assisted"
                         data-testid="l1-tab-assisted"
                         className="data-[state=active]:bg-soft-teal data-[state=active]:text-primary rounded-lg px-4 py-2 text-sm font-medium"
                     >
-                        Assisted ({(handedOff.length + (L1_CASES.assisted?.length ?? 0))})
+                        Assisted ({casesMap.assisted.length})
                     </TabsTrigger>
                     <TabsTrigger
                         value="reported"
                         data-testid="l1-tab-reported"
                         className="data-[state=active]:bg-soft-teal data-[state=active]:text-primary rounded-lg px-4 py-2 text-sm font-medium"
                     >
-                        Reported ({L1_CASES.reported?.length ?? 0})
+                        Reported ({casesMap.reported.length})
                     </TabsTrigger>
                     <TabsTrigger
                         value="completed"
                         data-testid="l1-tab-completed"
                         className="data-[state=active]:bg-soft-teal data-[state=active]:text-primary rounded-lg px-4 py-2 text-sm font-medium"
                     >
-                        Completed ({L1_CASES.completed?.length ?? 0})
+                        Completed ({completedList.length})
                     </TabsTrigger>
                     <TabsTrigger
                         value="drafts"

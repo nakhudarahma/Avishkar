@@ -1,0 +1,27 @@
+{
+  "id": "get-training-modules",
+  "variant": "default",
+  "method": "GET",
+  "path": "/api/training/modules",
+  "auth": "citizen",
+  "phase": "read",
+  "request": {},
+  "response": {
+    "status": 200,
+    "body": [
+      {
+        "id": "<volatile>",
+        "title": "NR-CT Contract Training Module",
+        "description": "Contract corpus training module used by the P0 capture harness."
+      }
+    ]
+  },
+  "meta": {
+    "capturedAt": "2026-11-09T13:08:57.450Z",
+    "volatileKeys": [
+      "id"
+    ],
+    "dynamicParams": [],
+    "notes": "seed module has role_filter=all"
+  }
+}

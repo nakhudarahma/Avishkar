@@ -1,0 +1,29 @@
+{
+  "id": "post-cases-id-verification-evidence",
+  "variant": "default",
+  "method": "POST",
+  "path": "/api/cases/00000000-0000-4000-8000-00000000000e/verification-evidence",
+  "auth": "pcrn1",
+  "phase": "write",
+  "request": {
+    "form": {
+      "file": "<png:contract.png>"
+    }
+  },
+  "response": {
+    "status": 201,
+    "body": {
+      "id": "<volatile>",
+      "created_at": "<volatile>"
+    }
+  },
+  "meta": {
+    "capturedAt": "2026-11-09T13:09:31.830Z",
+    "volatileKeys": [
+      "created_at",
+      "id"
+    ],
+    "dynamicParams": [],
+    "notes": "W20; multipart field 'file'"
+  }
+}

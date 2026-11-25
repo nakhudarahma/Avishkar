@@ -1,0 +1,21 @@
+{
+  "id": "get-cases-id-flow",
+  "variant": "stranger",
+  "method": "GET",
+  "path": "/api/cases/00000000-0000-4000-8000-000000000001/flow",
+  "auth": "pcrn2",
+  "phase": "read",
+  "request": {},
+  "response": {
+    "status": 403,
+    "body": {
+      "error": "Insufficient permissions"
+    }
+  },
+  "meta": {
+    "capturedAt": "2026-11-09T13:08:22.604Z",
+    "volatileKeys": [],
+    "dynamicParams": [],
+    "notes": "non-involved → 403 Insufficient permissions"
+  }
+}

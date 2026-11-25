@@ -1,0 +1,31 @@
+{
+  "id": "delete-cases-id",
+  "variant": "own",
+  "method": "DELETE",
+  "path": "/api/cases/<postedCaseId>",
+  "auth": "citizen",
+  "phase": "write",
+  "request": {},
+  "response": {
+    "status": 200,
+    "body": {
+      "case_id": "<volatile>",
+      "deleted": true
+    }
+  },
+  "meta": {
+    "capturedAt": "2026-11-09T13:09:18.325Z",
+    "volatileKeys": [
+      "case_id"
+    ],
+    "dynamicParams": [
+      {
+        "marker": "postedCaseId",
+        "usage": [
+          "path"
+        ]
+      }
+    ],
+    "notes": "W13; 200 {case_id, deleted:true} (not 204); status must be PENDING_ROUTING|ROUTING|NOT_VERIFIED"
+  }
+}

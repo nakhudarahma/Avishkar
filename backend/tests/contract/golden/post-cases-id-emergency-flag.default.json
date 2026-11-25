@@ -1,0 +1,26 @@
+{
+  "id": "post-cases-id-emergency-flag",
+  "variant": "default",
+  "method": "POST",
+  "path": "/api/cases/00000000-0000-4000-8000-000000000010/emergency-flag",
+  "auth": "citizen",
+  "phase": "write",
+  "request": {
+    "body": {}
+  },
+  "response": {
+    "status": 200,
+    "body": {
+      "case_id": "<volatile>",
+      "cannot_call_emergency": true
+    }
+  },
+  "meta": {
+    "capturedAt": "2026-11-09T13:09:07.685Z",
+    "volatileKeys": [
+      "case_id"
+    ],
+    "dynamicParams": [],
+    "notes": "W5; no status gate; sets cannot_call_emergency"
+  }
+}

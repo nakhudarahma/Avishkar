@@ -1,13 +1,11 @@
 import React, { useState } from "react";
 import ModalPortal from "@/components/ModalPortal";
-import { useNavigate, Link, useSearchParams } from "react-router-dom";
+import { useNavigate, Link } from "react-router-dom";
 import { toast } from "sonner";
 import {
     ShieldCheck,
     ShieldAlert,
     Lock,
-    LogIn,
-    UserPlus,
     Sparkles,
     HeartHandshake,
     Moon,
@@ -22,8 +20,22 @@ import {
     CheckCircle2,
 } from "lucide-react";
 import { useRole, ROLES } from "@/lib/role";
-import { isOnboardingComplete, skipOnboardingForDemo, clearOnboarding } from "@/lib/onboardingStore";
-import { checkLevel3Invitation } from "@/lib/checkLevel3Invitation";
+import {
+    cancelEmailOtp,
+    resendEmailOtp,
+    signInDemoRole,
+    signInWithGoogle,
+    verifyEmailOtp,
+} from "@/lib/api";
+import { loadPendingOtpChallenge } from "@/lib/otpHelpers";
+import EmailOtpVerificationCard from "@/components/EmailOtpVerificationCard";
+import { getEffectiveRoles, isProfileOnboarded } from "@/lib/authGuards";
+import {
+    saveOnboardingProfile,
+    skipOnboardingForDemo,
+    clearOnboarding,
+} from "@/lib/onboardingStore";
+import GoogleSignInButton from "@/components/GoogleSignInButton";
 import { useTheme } from "@/lib/theme";
 import { cn } from "@/lib/utils";
 import {
@@ -73,29 +85,6 @@ const TRUST_POINTS = [
         body: "Reports are tracked until someone acts.",
     },
 ];
-
-function GoogleIcon() {
-    return (
-        <svg className="h-5 w-5 shrink-0" viewBox="0 0 24 24" aria-hidden="true">
-            <path
-                fill="#4285F4"
-                d="M22.56 12.25c0-.78-.07-1.53-.2-2.25H12v4.26h5.92c-.26 1.37-1.04 2.53-2.21 3.31v2.77h3.57c2.08-1.92 3.28-4.74 3.28-8.09z"
-            />
-            <path
-                fill="#34A853"
-                d="M12 23c2.97 0 5.46-.98 7.28-2.66l-3.57-2.77c-.98.66-2.23 1.06-3.71 1.06-2.86 0-5.29-1.93-6.16-4.53H2.18v2.84C3.99 20.53 7.7 23 12 23z"
-            />
-            <path
-                fill="#FBBC05"
-                d="M5.84 14.09c-.22-.66-.35-1.36-.35-2.09s.13-1.43.35-2.09V7.06H2.18C1.43 8.55 1 10.22 1 12s.43 3.45 1.18 4.94l2.85-2.22.81-.63z"
-            />
-            <path
-                fill="#EA4335"
-                d="M12 5.38c1.62 0 3.06.56 4.21 1.64l3.15-3.15C17.45 2.09 14.97 1 12 1 7.7 1 3.99 3.47 2.18 7.06l3.66 2.84c.87-2.6 3.3-4.52 6.16-4.52z"
-            />
-        </svg>
-    );
-}
 
 function ThemeToggle() {
     const { theme, toggleTheme } = useTheme();
@@ -166,26 +155,110 @@ function TrustPoints({ tone = "onLight", className }) {
 
 export default function Login() {
     const navigate = useNavigate();
-    const [searchParams] = useSearchParams();
-    const { setRole } = useRole();
-    const [mode, setMode] = useState(() =>
-        searchParams.get("mode") === "signup" ? "signup" : "signin"
-    ); // "signin" | "signup"
+    const { setRole, setProfile } = useRole();
     const [isSubmitting, setIsSubmitting] = useState(false);
     const [showRolePicker, setShowRolePicker] = useState(false);
-    const [pickerMode, setPickerMode] = useState("demo"); // "demo" | "google"
+    const [pendingOtp, setPendingOtp] = useState(() => loadPendingOtpChallenge());
 
-    const handleGoogleAuth = () => {
+    const routeAuthenticatedUser = (
+        session,
+        preferredRole = null,
+    ) => {
+        const effectiveRoles = getEffectiveRoles(session.profile);
+        const activeRole =
+            preferredRole &&
+            (effectiveRoles.includes(preferredRole) || effectiveRoles.includes("admin"))
+                ? preferredRole
+                : session.profile.role || "citizen";
+        setProfile(session.profile, activeRole);
+        setRole(activeRole);
+
+        if (
+            activeRole === "citizen" &&
+            !session.is_demo &&
+            (session.is_new_user || !isProfileOnboarded(session.profile))
+        ) {
+            clearOnboarding();
+            toast.success("Signed in. Let's set up your account.");
+            navigate("/onboarding");
+            return;
+        }
+
+        if (isProfileOnboarded(session.profile)) {
+            saveOnboardingProfile({
+                name: session.profile.name,
+                phone: session.profile.mobile,
+                state: session.profile.state,
+                district: session.profile.city,
+            });
+        }
+
+        const target = ROLES.find((r) => r.id === activeRole);
+        toast.success(
+            session.is_demo
+                ? `Signed into live ${target?.label || activeRole} demo portal.`
+                : "Signed in successfully.",
+        );
+        navigate(target ? target.basePath : "/");
+    };
+
+    const cancelExistingPendingChallenge = async () => {
+        if (pendingOtp?.challenge_token) {
+            await cancelEmailOtp(pendingOtp.challenge_token);
+            setPendingOtp(null);
+        }
+    };
+
+    const handleAuthStepResponse = (res) => {
+        if (res?.otp_required) {
+            setPendingOtp(res);
+            toast.success(`Enter the 6-digit verification code sent to ${res.masked_email || "your Gmail"}.`);
+            return;
+        }
+        routeAuthenticatedUser(res);
+    };
+
+    const handleVerifyOtp = async (code) => {
+        if (!pendingOtp?.challenge_token) return;
         setIsSubmitting(true);
-        setTimeout(() => {
+        try {
+            const session = await verifyEmailOtp(pendingOtp.challenge_token, code);
+            setPendingOtp(null);
+            if (session?.account_linked) {
+                toast.success("Existing NIRIKSHAN account linked to Google.");
+            }
+            routeAuthenticatedUser(session);
+        } finally {
             setIsSubmitting(false);
-            setPickerMode("google");
-            setShowRolePicker(true);
-        }, 600);
+        }
+    };
+
+    const handleResendOtp = async () => {
+        if (!pendingOtp?.challenge_token) return;
+        const updated = await resendEmailOtp(pendingOtp.challenge_token);
+        setPendingOtp((prev) => ({ ...(prev || {}), ...updated }));
+        toast.success("A new verification code was sent to your Gmail.");
+    };
+
+    const handleRestartOtp = async () => {
+        await cancelExistingPendingChallenge();
+        toast.info("Sign-in reset. Choose a Google account to continue.");
+    };
+
+    const handleGoogleCredential = async (idToken) => {
+        setIsSubmitting(true);
+        try {
+            await cancelExistingPendingChallenge();
+            const res = await signInWithGoogle(idToken);
+            handleAuthStepResponse(res);
+        } catch (err) {
+            toast.error(err?.message || "Google sign-in failed.");
+        } finally {
+            setIsSubmitting(false);
+        }
     };
 
     const handleDemoSignIn = () => {
-        setPickerMode("demo");
         setShowRolePicker(true);
     };
 
@@ -193,69 +266,18 @@ export default function Login() {
         const role = ROLES.find((r) => r.id === roleId);
         if (!role) return;
 
-        // Google sign-in flow: Level 3 only — check invitation before navigating (no extra Google prompt).
-        if (pickerMode === "google" && role.id === "pcrn_l3") {
-            let result;
-            try {
-                result = await checkLevel3Invitation();
-            } catch {
-                result = null;
-            }
-            setShowRolePicker(false);
-            if (result && result.invited === true) {
-                setRole("pcrn_l3");
-                navigate("/l3");
-            } else {
-                navigate("/l3/login?not-invited=1");
-            }
-            return;
-        }
-
-        // Google sign-in flow: Level 1 only — start 5-step Level 1 sign-up flow.
-        if (pickerMode === "google" && role.id === "pcrn_l1") {
-            setShowRolePicker(false);
-            navigate("/l1/signup");
-            return;
-        }
-
-        // Google sign-in flow: Level 2 only — start 6-step Level 2 sign-up flow.
-        if (pickerMode === "google" && role.id === "pcrn_l2") {
-            setShowRolePicker(false);
-            navigate("/l2/signup");
-            return;
-        }
-
-        // Google sign-in flow: NGO only — start 5-step NGO registration flow.
-        if (pickerMode === "google" && role.id === "ngo") {
-            setShowRolePicker(false);
-            navigate("/ngo/signup");
-            return;
-        }
-
         setShowRolePicker(false);
-        setRole(role.id);
-
-        // Demo accounts skip onboarding and go straight to their portal.
-        if (pickerMode === "demo") {
+        setIsSubmitting(true);
+        try {
+            await cancelExistingPendingChallenge();
+            const res = await signInDemoRole(role.id);
             skipOnboardingForDemo();
-            toast.success(`Signed in to the ${role.label} demo account.`);
-            navigate(role.basePath);
-            return;
+            routeAuthenticatedUser(res, role.id);
+        } catch (err) {
+            toast.error(err?.message || "Unable to sign in to the demo account.");
+        } finally {
+            setIsSubmitting(false);
         }
-
-        // Google sign-in is treated as successful here. In signup mode or for new citizens,
-        // take them directly to profile onboarding.
-        if (role.id === "citizen") {
-            if (mode === "signup" || !isOnboardingComplete()) {
-                clearOnboarding();
-                toast.success("Signed in with Google. Let's finish your profile.");
-                navigate("/onboarding");
-                return;
-            }
-        }
-
-        toast.success(`Signed in as ${role.label}.`);
-        navigate(role.basePath);
     };
 
     return (
@@ -383,76 +405,34 @@ export default function Login() {
                             <div className="relative">
                                 <div className="pointer-events-none absolute -inset-3 -z-10 rounded-[2rem] bg-primary/20 blur-2xl" aria-hidden />
                                 <div className="rounded-3xl border border-white/15 bg-[hsl(var(--navy)/0.55)] p-5 shadow-2xl shadow-black/30 backdrop-blur-[20px] sm:p-6">
-                                    {/* Tabs with sliding indicator */}
-                                    <div className="relative mb-4 grid grid-cols-2 rounded-xl border border-white/15 bg-white/10 p-1 text-xs font-medium backdrop-blur-sm">
-                                        <span
-                                            aria-hidden
-                                            className="pointer-events-none absolute inset-y-1 left-1 w-[calc(50%-4px)] rounded-lg border border-primary/60 bg-primary/25 shadow-sm transition-transform duration-300 ease-out"
-                                            style={{
-                                                transform:
-                                                    mode === "signin"
-                                                        ? "translateX(0)"
-                                                        : "translateX(100%)",
-                                            }}
+                                    {pendingOtp ? (
+                                        <EmailOtpVerificationCard
+                                            challenge={pendingOtp}
+                                            onVerify={handleVerifyOtp}
+                                            onResend={handleResendOtp}
+                                            onRestart={handleRestartOtp}
+                                            submitting={isSubmitting}
+                                            darkCard={true}
                                         />
-                                        <button
-                                            type="button"
-                                            onClick={() => setMode("signin")}
-                                            className={cn(
-                                                "relative z-10 flex items-center justify-center gap-2 rounded-lg py-2.5 transition-colors duration-200 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 focus-visible:ring-offset-[hsl(var(--navy)/0.55)]",
-                                                mode === "signin"
-                                                    ? "font-semibold text-white"
-                                                    : "text-white/70 hover:text-white"
-                                            )}
-                                        >
-                                            <LogIn className="h-3.5 w-3.5" /> Sign In
-                                        </button>
-                                        <button
-                                            type="button"
-                                            onClick={() => setMode("signup")}
-                                            className={cn(
-                                                "relative z-10 flex items-center justify-center gap-2 rounded-lg py-2.5 transition-colors duration-200 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 focus-visible:ring-offset-[hsl(var(--navy)/0.55)]",
-                                                mode === "signup"
-                                                    ? "font-semibold text-white"
-                                                    : "text-white/70 hover:text-white"
-                                            )}
-                                        >
-                                            <UserPlus className="h-3.5 w-3.5" /> Create Account
-                                        </button>
-                                    </div>
-
-                                    <div className="mb-4 space-y-1 text-center">
+                                    ) : (
+                                        <>
+                                    <div className="mb-5 space-y-1.5 text-center">
                                         <h2 className="font-display text-2xl font-bold tracking-tight text-white">
-                                            {mode === "signin" ? "Sign in to Nirikshan" : "Create your Nirikshan account"}
+                                            Continue to Nirikshan
                                         </h2>
-                                        {mode === "signin" && (
-                                            <p className="mx-auto max-w-xs text-sm leading-relaxed text-white/75">
-                                                Continue with your Google account. No new password needed.
-                                            </p>
-                                        )}
+                                        <p className="mx-auto max-w-xs text-sm leading-relaxed text-white/75">
+                                            Sign in or create your account with Google. We&rsquo;ll send a 6-digit
+                                            verification code to your Gmail.
+                                        </p>
                                     </div>
 
                                     <div className="space-y-3" data-testid="citizen-google-auth-form">
-                                        {/* Google button — primary */}
-                                        <button
-                                            type="button"
-                                            onClick={handleGoogleAuth}
+                                        {/* Google Identity Services button — primary */}
+                                        <GoogleSignInButton
                                             disabled={isSubmitting}
-                                            data-testid="google-auth-btn"
-                                            className="group inline-flex w-full items-center justify-center gap-3 rounded-full bg-primary px-6 py-3.5 text-sm font-semibold text-primary-foreground shadow-lg shadow-primary/20 transition-all duration-200 hover:-translate-y-0.5 hover:bg-primary-hover hover:shadow-xl hover:shadow-primary/30 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 focus-visible:ring-offset-[hsl(var(--navy)/0.55)] active:translate-y-0 active:scale-[0.99] disabled:cursor-not-allowed disabled:opacity-60 disabled:hover:translate-y-0"
-                                        >
-                                            <span className="grid h-7 w-7 shrink-0 place-items-center rounded-full bg-white ring-1 ring-black/5">
-                                                <GoogleIcon />
-                                            </span>
-                                            <span>
-                                                {isSubmitting
-                                                    ? "Please wait…"
-                                                    : mode === "signin"
-                                                        ? "Continue with Google"
-                                                        : "Sign up with Google"}
-                                            </span>
-                                            <ArrowRight className="h-4 w-4 -translate-x-1 opacity-0 transition-all group-hover:translate-x-0 group-hover:opacity-100" />
-                                        </button>
+                                            onCredential={handleGoogleCredential}
+                                            onError={(err) => toast.error(err?.message || "Google sign-in failed.")}
+                                        />
 
                                         {/* Divider — lines on both sides */}
                                         <div className="flex items-center gap-3 py-1">
@@ -478,6 +458,8 @@ export default function Login() {
                                             Sample data, no sign-up.
                                         </p>
                                     </div>
+                                        </>
+                                    )}
 
                                     {/* Privacy */}
                                     <div className="mt-3 flex items-start gap-3 rounded-2xl border border-white/10 bg-white/5 p-3 text-xs text-white/75 backdrop-blur-sm">
@@ -540,14 +522,10 @@ export default function Login() {
                                     id="role-picker-title"
                                     className="font-display text-2xl font-bold tracking-tight text-foreground"
                                 >
-                                    {pickerMode === "google"
-                                        ? "Choose your profile"
-                                        : "Try a demo account"}
+                                    Try a demo account
                                 </h2>
                                 <p className="mt-1 text-sm text-muted-foreground">
-                                    {pickerMode === "google"
-                                        ? "How would you like to continue in Nirikshan?"
-                                        : "Choose a portal to explore with sample data."}
+                                    Explore a live backend-synced portal with realistic data.
                                 </p>
                             </div>
                             <button

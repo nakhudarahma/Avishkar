@@ -338,6 +338,18 @@
     .no-min-touch {
         min-height: unset !important;
     }
+
+    /* Preserve native Leaflet control geometry & tile sizing */
+    .leaflet-container a,
+    .leaflet-container button,
+    .leaflet-container [role="button"],
+    .leaflet-control-zoom a,
+    .leaflet-popup-close-button {
+        min-height: unset !important;
+    }
+    .leaflet-container img.leaflet-tile {
+        max-width: none !important;
+    }
 }
 
 /* Subtle page fade */

@@ -1,0 +1,42 @@
+{
+  "id": "post-cases",
+  "variant": "default",
+  "method": "POST",
+  "path": "/api/cases",
+  "auth": "citizen",
+  "phase": "write",
+  "request": {
+    "body": {
+      "child_description": "NR-CT contract harness report: child needs immediate welfare support.",
+      "latitude": 19.111,
+      "longitude": 72.888,
+      "location_label": "NR-CT harness spot",
+      "emergency_level": "URGENT",
+      "assistance_types": [
+        "PCRN"
+      ],
+      "assistance_notes": "Human verification needed for the contract corpus."
+    }
+  },
+  "response": {
+    "status": 201,
+    "body": {
+      "id": "<volatile>",
+      "case_code": "<volatile>",
+      "status": "ROUTING",
+      "created_at": "<volatile>",
+      "queued_for_routing": true,
+      "emergency_contacts": []
+    }
+  },
+  "meta": {
+    "capturedAt": "2026-11-09T13:09:02.230Z",
+    "volatileKeys": [
+      "case_code",
+      "created_at",
+      "id"
+    ],
+    "dynamicParams": [],
+    "notes": "W1; response.id → <postedCaseId>; case_code volatile"
+  }
+}

@@ -1,5 +1,5 @@
 import ModalPortal from "@/components/ModalPortal";
-import React, { useState } from "react";
+import React, { useCallback, useEffect, useState } from "react";
 import { Link, useNavigate } from "react-router-dom";
 import { toast } from "sonner";
 import { clearOnboarding } from "@/lib/onboardingStore";
@@ -8,8 +8,6 @@ import {
     User as UserIcon,
     Award,
     ChevronRight,
-    Sun,
-    Moon,
     Lock,
     Bell,
     SlidersHorizontal,
@@ -24,81 +22,284 @@ import {
     HeartHandshake,
     CheckCheck,
     LogOut,
+    Loader2,
+    RefreshCw,
+    AlertTriangle,
 } from "lucide-react";
 import { PageHeader, SectionHeader } from "@/components/SectionHeader";
 import StatCard from "@/components/StatCard";
 import { ToneBadge } from "@/components/StatusBadge";
-import { L1_USER, L1_STATS, L1_RECOGNITION } from "@/lib/roleData";
-import { useTheme } from "@/lib/theme";
 import { useRole } from "@/lib/role";
+import {
+    getAccessToken,
+    getDashboard,
+    getMyCredentials,
+    getNotificationPreferences,
+    getResponderAvailability,
+    logoutSession,
+    saveNotificationPreferences,
+    setResponderAvailability,
+    updateMyProfile,
+} from "@/lib/api";
+import {
+    deriveProfileIdentityView,
+    formatResponseMinutes,
+    getRoleApprovalMeta,
+} from "@/lib/profileHelpers";
 import { cn } from "@/lib/utils";
-
-const VERIFICATIONS = [
-    { label: "Identity verified", subtle: "Mobile + email confirmed", icon: Phone, tone: "verified" },
-    { label: "Email confirmed", subtle: "rehan@example.com", icon: Mail, tone: "verified" },
-    { label: "Code of Conduct signed", subtle: "12 Jan 2026", icon: FileCheck2, tone: "verified" },
-    { label: "Nirikshan verification", subtle: "Verified Citizen", icon: ShieldCheck, tone: "verified" },
-];
 
 const SECTIONS = [
     { id: "privacy", title: "Privacy", description: "Progressive information · your identity is protected", icon: Lock, modal: "privacy" },
     { id: "notifications", title: "Notifications", description: "Manage nearby request alerts", icon: Bell, to: "/notifications" },
     { id: "safety", title: "Safety Guidelines", description: "Observe → Report → Step back", icon: BookOpen, to: "/l1/safety" },
-    { id: "settings", title: "Settings", description: "Preferences and alert radius", icon: SlidersHorizontal, modal: "settings" },
+    { id: "settings", title: "Settings", description: "Alert radius, duty status & notifications", icon: SlidersHorizontal, modal: "settings" },
 ];
 
 export default function L1Profile() {
     const navigate = useNavigate();
-    const { setRole } = useRole();
-    const { theme, setTheme } = useTheme();
+    const { profile, authStatus, setProfile, refreshProfile } = useRole();
+    const online = Boolean(getAccessToken());
+
     const [activeModal, setActiveModal] = useState(null);
     const [showLogoutConfirm, setShowLogoutConfirm] = useState(false);
-    const [settings, setSettings] = useState({
-        onDuty: true,
-        alertRadius: "3 km",
-        smsAlerts: true,
-        pushAlerts: true,
+    const [loading, setLoading] = useState(online);
+    const [loadError, setLoadError] = useState("");
+    const [dashStats, setDashStats] = useState({ accepted: 0, active: 0, avgResponseMinutes: null });
+    const [credentials, setCredentials] = useState([]);
+    const [saving, setSaving] = useState(false);
+
+    const [editForm, setEditForm] = useState({
+        name: "",
+        mobile: "",
+        city: "",
+        state: "",
     });
 
-    const handleSaveSettings = (e) => {
+    const [settings, setSettings] = useState({
+        onDuty: false,
+        responseRadiusKm: 5,
+        assignmentAlerts: true,
+        emergencyAlerts: true,
+    });
+
+    const identity = deriveProfileIdentityView(profile, "Level 1 Responder");
+    const l1Meta = getRoleApprovalMeta(profile, "pcrn_l1");
+    const l2Meta = getRoleApprovalMeta(profile, "pcrn_l2");
+
+    useEffect(() => {
+        setEditForm({
+            name: profile?.name || "",
+            mobile: profile?.mobile || "",
+            city: profile?.city || "",
+            state: profile?.state || "",
+        });
+        setSettings((prev) => ({
+            ...prev,
+            responseRadiusKm: Number(profile?.responder?.response_radius_km ?? 5),
+        }));
+    }, [profile]);
+
+    const loadL1Data = useCallback(async () => {
+        if (!online) {
+            setDashStats({ accepted: 0, active: 0, avgResponseMinutes: null });
+            setCredentials([]);
+            setLoadError("");
+            setLoading(false);
+            return;
+        }
+        setLoading(true);
+        setLoadError("");
+        try {
+            const [dash, availRows, prefs, creds] = await Promise.all([
+                getDashboard("l1"),
+                getResponderAvailability().catch(() => []),
+                getNotificationPreferences().catch(() => []),
+                getMyCredentials().catch(() => []),
+            ]);
+            setDashStats({
+                accepted: dash?.accepted ?? 0,
+                active: dash?.active ?? 0,
+                avgResponseMinutes: dash?.avgResponseMinutes ?? null,
+            });
+            setCredentials(Array.isArray(creds) ? creds : []);
+
+            const now = Date.now();
+            const activeWindow = (Array.isArray(availRows) ? availRows : []).some((av) => {
+                const start = Date.parse(av.starts_at);
+                const end = Date.parse(av.ends_at);
+                return Boolean(av.available) && Number.isFinite(start) && Number.isFinite(end) && now >= start && now <= end;
+            });
+
+            const prefMap = new Map((Array.isArray(prefs) ? prefs : []).map((p) => [p.type, p.enabled]));
+            setSettings({
+                onDuty: activeWindow,
+                responseRadiusKm: Number(profile?.responder?.response_radius_km ?? 5),
+                assignmentAlerts: prefMap.get("ASSIGNMENT") ?? true,
+                emergencyAlerts: prefMap.get("EMERGENCY_FLAG") ?? true,
+            });
+        } catch (err) {
+            setLoadError(err?.message || "Unable to load Level 1 responder details.");
+        } finally {
+            setLoading(false);
+        }
+    }, [online, profile?.responder?.response_radius_km]);
+
+    useEffect(() => {
+        setDashStats({ accepted: 0, active: 0, avgResponseMinutes: null });
+        setCredentials([]);
+        if (authStatus === "loading") return;
+        loadL1Data();
+    }, [authStatus, profile?.id, loadL1Data]);
+
+    const handleSaveInfo = async (e) => {
         e.preventDefault();
-        toast.success("Level 1 responder preferences saved successfully.");
-        setActiveModal(null);
+        if (!online) {
+            toast.info("Sign in to update your profile.");
+            return;
+        }
+        setSaving(true);
+        try {
+            await updateMyProfile({
+                ...(editForm.name.trim() ? { full_name: editForm.name.trim() } : {}),
+                ...(editForm.mobile.trim() ? { mobile_number: editForm.mobile.trim() } : {}),
+                ...(editForm.city.trim() ? { city_district: editForm.city.trim() } : {}),
+                ...(editForm.state.trim() ? { state: editForm.state.trim() } : {}),
+            });
+            await refreshProfile();
+            toast.success("Profile updated and saved.");
+            setActiveModal(null);
+        } catch (err) {
+            toast.error(err?.message || "Unable to update profile.");
+        } finally {
+            setSaving(false);
+        }
     };
+
+    const handleSaveSettings = async (e) => {
+        e.preventDefault();
+        if (!online) {
+            toast.info("Sign in to persist responder settings.");
+            setActiveModal(null);
+            return;
+        }
+        setSaving(true);
+        try {
+            const now = Date.now();
+            await Promise.all([
+                updateMyProfile({ response_radius_km: Number(settings.responseRadiusKm) }),
+                setResponderAvailability({
+                    starts_at: new Date(now - 60_000).toISOString(),
+                    ends_at: new Date(now + 8 * 3600_000).toISOString(),
+                    available: Boolean(settings.onDuty),
+                }),
+                saveNotificationPreferences([
+                    { type: "ASSIGNMENT", enabled: Boolean(settings.assignmentAlerts) },
+                    { type: "EMERGENCY_FLAG", enabled: Boolean(settings.emergencyAlerts) },
+                ]),
+            ]);
+            await refreshProfile();
+            toast.success("Level 1 responder preferences persisted.");
+            setActiveModal(null);
+        } catch (err) {
+            toast.error(err?.message || "Unable to save preferences.");
+        } finally {
+            setSaving(false);
+        }
+    };
+
+    const verificationCards = [
+        {
+            label: "Email account",
+            subtle: identity.email || "Not provided",
+            icon: Mail,
+            tone: identity.email ? "verified" : "muted",
+        },
+        {
+            label: "Contact number",
+            subtle: identity.mobile || "Not set — update profile",
+            icon: Phone,
+            tone: identity.mobile ? "verified" : "pending",
+        },
+        {
+            label: "Government ID type",
+            subtle: profile?.responder?.id_type || "Recorded upon L1 application",
+            icon: FileCheck2,
+            tone: profile?.responder?.id_type ? "verified" : "muted",
+        },
+        {
+            label: "PCRN Level 1 status",
+            subtle: l1Meta.label,
+            icon: ShieldCheck,
+            tone: l1Meta.tone,
+        },
+    ];
 
     return (
         <div className="max-w-4xl mx-auto px-4 sm:px-6 lg:px-10 py-6 lg:py-10 space-y-10">
-            <PageHeader eyebrow="Your account" title="Profile" />
+            <PageHeader eyebrow="Your account" title="Level 1 Profile" />
 
-            <section className="rounded-2xl border border-border bg-card p-6 flex flex-col sm:flex-row items-start sm:items-center gap-5">
-                <div className="grid place-items-center h-16 w-16 rounded-full bg-primary text-primary-foreground font-display text-xl font-semibold">
-                    {L1_USER.initials}
+            {loadError && (
+                <div className="rounded-2xl border border-emergency/30 bg-emergency/10 p-4 flex items-center justify-between gap-3 text-xs text-emergency">
+                    <span className="flex items-center gap-2">
+                        <AlertTriangle className="h-4 w-4 shrink-0" /> {loadError}
+                    </span>
+                    <button
+                        type="button"
+                        onClick={loadL1Data}
+                        className="inline-flex items-center gap-1 rounded-full border border-emergency/40 px-3 py-1 font-semibold"
+                    >
+                        <RefreshCw className="h-3 w-3" /> Retry
+                    </button>
+                </div>
+            )}
+
+            <section
+                data-testid="l1-profile-identity-card"
+                className="rounded-2xl border border-border bg-card p-6 flex flex-col sm:flex-row items-start sm:items-center gap-5"
+            >
+                <div className="grid place-items-center h-16 w-16 rounded-full bg-primary text-primary-foreground font-display text-xl font-semibold shrink-0">
+                    {authStatus === "loading" ? "…" : identity.initials}
                 </div>
                 <div className="flex-1 min-w-0">
-                    <h2 className="font-display text-2xl font-semibold text-foreground">
-                        {L1_USER.name}
+                    <h2 className="font-display text-2xl font-semibold text-foreground" data-testid="l1-profile-name">
+                        {authStatus === "loading" ? "Loading profile…" : identity.name}
                     </h2>
-                    <div className="text-sm text-secondary mt-0.5">
-                        {L1_USER.city} · Member since {L1_USER.joined}
+                    <div className="text-sm text-secondary mt-0.5" data-testid="l1-profile-location">
+                        {identity.location} · Member since {identity.joinedLabel}
                     </div>
+                    {identity.email && (
+                        <div className="text-xs text-muted mt-0.5" data-testid="l1-profile-email">
+                            {identity.email}
+                        </div>
+                    )}
                     <div className="flex flex-wrap items-center gap-2 mt-3">
                         <ToneBadge tone="muted">
                             <UserIcon className="h-3 w-3" /> Level 1
                         </ToneBadge>
-                        <ToneBadge tone="verified">
-                            <ShieldCheck className="h-3 w-3" /> Verified Citizen
+                        <ToneBadge tone={l1Meta.tone}>
+                            <ShieldCheck className="h-3 w-3" /> {l1Meta.label}
                         </ToneBadge>
                         <ToneBadge tone={settings.onDuty ? "verified" : "muted"}>
-                            {settings.onDuty ? "Available On-Duty" : "Off-Duty"}
+                            {settings.onDuty ? `On-Duty (${settings.responseRadiusKm} km)` : "Off-Duty"}
                         </ToneBadge>
                     </div>
                 </div>
+                {online && (
+                    <button
+                        type="button"
+                        onClick={() => setActiveModal("edit-info")}
+                        data-testid="l1-edit-profile-btn"
+                        className="rounded-full border border-border bg-background hover:bg-accent px-4 py-1.5 text-xs font-medium text-foreground transition-colors"
+                    >
+                        Edit Info
+                    </button>
+                )}
             </section>
 
             <section>
-                <SectionHeader eyebrow="Verification" title="Identity & code of conduct" />
+                <SectionHeader eyebrow="Verification" title="Identity & responder readiness" />
                 <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
-                    {VERIFICATIONS.map((v) => (
+                    {verificationCards.map((v) => (
                         <div
                             key={v.label}
                             className="rounded-2xl border border-border bg-card p-4 flex items-center gap-3"
@@ -108,16 +309,16 @@ export default function L1Profile() {
                                     "grid place-items-center h-9 w-9 rounded-lg shrink-0",
                                     v.tone === "verified"
                                         ? "bg-verified/10 text-verified"
-                                        : "bg-pending/10 text-pending"
+                                        : v.tone === "pending"
+                                          ? "bg-pending/10 text-pending"
+                                          : "bg-accent text-muted",
                                 )}
                             >
                                 <v.icon className="h-4 w-4" />
                             </span>
                             <div className="min-w-0">
-                                <div className="text-sm font-medium text-foreground">
-                                    {v.label}
-                                </div>
-                                <div className="text-xs text-muted">{v.subtle}</div>
+                                <div className="text-sm font-medium text-foreground">{v.label}</div>
+                                <div className="text-xs text-muted truncate">{v.subtle}</div>
                             </div>
                         </div>
                     ))}
@@ -133,7 +334,11 @@ export default function L1Profile() {
                             Coordinator Program
                         </div>
                         <h3 className="font-display text-xl font-bold text-foreground">
-                            Do you want to become a Level 2 PCRN member?
+                            {l2Meta.status === "APPROVED"
+                                ? "Level 2 Coordinator Role Active"
+                                : l2Meta.status === "PENDING"
+                                  ? "Level 2 Coordinator Application Pending Review"
+                                  : "Do you want to become a Level 2 PCRN member?"}
                         </h3>
                         <p className="text-xs sm:text-sm text-secondary max-w-xl">
                             Upgrade your status to a Level 2 PCRN Coordinator to manage field dispatches, curate incoming cases, and oversee regional child safety networks.
@@ -148,38 +353,56 @@ export default function L1Profile() {
                             <BookOpen className="h-3.5 w-3.5 text-muted" />
                             Know More
                         </button>
-                        <button
-                            type="button"
-                            onClick={() => setActiveModal("pcrn-verify")}
-                            className="inline-flex items-center justify-center gap-2 rounded-full bg-primary hover:bg-primary-hover text-primary-foreground px-5 py-2.5 text-xs font-medium transition-all shadow-md"
-                        >
-                            <CheckCircle2 className="h-4 w-4" />
-                            Yes, Get Verified Now
-                        </button>
+                        {l2Meta.status === "NOT_APPLIED" && (
+                            <button
+                                type="button"
+                                onClick={() => setActiveModal("pcrn-verify")}
+                                className="inline-flex items-center justify-center gap-2 rounded-full bg-primary hover:bg-primary-hover text-primary-foreground px-5 py-2.5 text-xs font-medium transition-all shadow-md"
+                            >
+                                <CheckCircle2 className="h-4 w-4" />
+                                Apply for Level 2
+                            </button>
+                        )}
                     </div>
                 </div>
             </section>
 
             <section>
                 <SectionHeader eyebrow="Activity" title="Assistance record" />
-                <div className="grid grid-cols-2 lg:grid-cols-4 gap-4">
-                    <StatCard label="Requests accepted" value={L1_STATS.accepted} icon={Inbox} tone="primary" />
-                    <StatCard label="Successful assists" value={L1_STATS.successful} icon={CheckCircle2} tone="verified" />
-                    <StatCard label="Nearby now" value={L1_STATS.activeNearby} icon={ShieldCheck} tone="info" />
-                    <StatCard label="Avg response" value={L1_STATS.responseTime} icon={Award} tone="resolved" />
-                </div>
+                {loading ? (
+                    <div className="rounded-2xl border border-border bg-card p-6 flex items-center gap-2 text-xs text-muted">
+                        <Loader2 className="h-4 w-4 animate-spin text-primary" /> Loading live assistance metrics…
+                    </div>
+                ) : (
+                    <div className="grid grid-cols-1 sm:grid-cols-3 gap-4">
+                        <StatCard label="Requests accepted" value={dashStats.accepted} icon={Inbox} tone="primary" />
+                        <StatCard label="Active assists" value={dashStats.active} icon={CheckCircle2} tone="verified" />
+                        <StatCard
+                            label="Avg response"
+                            value={formatResponseMinutes(dashStats.avgResponseMinutes)}
+                            icon={Award}
+                            tone="resolved"
+                        />
+                    </div>
+                )}
             </section>
 
             <section>
-                <SectionHeader eyebrow="Community" title="Recognition" />
-                <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
-                    {L1_RECOGNITION.map((r) => (
-                        <div key={r.title} className="rounded-2xl border border-border bg-card p-5">
-                            <ToneBadge tone={r.tone}>{r.title}</ToneBadge>
-                            <div className="text-xs text-muted mt-3">{r.note}</div>
-                        </div>
-                    ))}
-                </div>
+                <SectionHeader eyebrow="Credentials" title="Issued credentials & recognition" />
+                {credentials.length > 0 ? (
+                    <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
+                        {credentials.map((c) => (
+                            <div key={c.id} className="rounded-2xl border border-border bg-card p-5">
+                                <ToneBadge tone={c.tone || "verified"}>{c.title}</ToneBadge>
+                                <div className="text-xs text-muted mt-3">{c.note || c.status}</div>
+                            </div>
+                        ))}
+                    </div>
+                ) : (
+                    <div className="rounded-2xl border border-border bg-card p-5 text-xs text-muted">
+                        No separate digital credentials recorded yet. Your {l1Meta.label.toLowerCase()} role status governs dispatch eligibility.
+                    </div>
+                )}
             </section>
 
             <section>
@@ -244,12 +467,83 @@ export default function L1Profile() {
                 </div>
             </section>
 
-            {/* MODALS */}
+            {/* Edit Info Modal */}
+            {activeModal === "edit-info" && (
+                <ModalPortal>
+                    <div className="fixed inset-0 z-[1000] bg-background/80 backdrop-blur-sm flex items-center justify-center p-4">
+                        <div className="bg-card border border-border rounded-2xl w-full max-w-md p-6 shadow-xl space-y-5">
+                            <div className="flex items-center justify-between">
+                                <h3 className="font-display text-lg font-semibold text-foreground">Update Profile Details</h3>
+                                <button type="button" onClick={() => setActiveModal(null)} className="grid place-items-center h-8 w-8 rounded-full hover:bg-accent text-muted">
+                                    <X className="h-4 w-4" />
+                                </button>
+                            </div>
+                            <form onSubmit={handleSaveInfo} className="space-y-3">
+                                <label className="block text-xs">
+                                    <span className="font-medium text-secondary">Full Name</span>
+                                    <input
+                                        type="text"
+                                        required
+                                        minLength={2}
+                                        value={editForm.name}
+                                        onChange={(e) => setEditForm({ ...editForm, name: e.target.value })}
+                                        className="mt-1 w-full rounded-xl border border-border bg-background px-3 py-2 text-sm"
+                                    />
+                                </label>
+                                <label className="block text-xs">
+                                    <span className="font-medium text-secondary">Email (read-only)</span>
+                                    <input
+                                        type="email"
+                                        disabled
+                                        value={identity.email}
+                                        className="mt-1 w-full rounded-xl border border-border bg-muted/40 px-3 py-2 text-sm text-muted"
+                                    />
+                                </label>
+                                <label className="block text-xs">
+                                    <span className="font-medium text-secondary">Mobile Number</span>
+                                    <input
+                                        type="text"
+                                        value={editForm.mobile}
+                                        onChange={(e) => setEditForm({ ...editForm, mobile: e.target.value })}
+                                        className="mt-1 w-full rounded-xl border border-border bg-background px-3 py-2 text-sm"
+                                    />
+                                </label>
+                                <div className="grid grid-cols-2 gap-3">
+                                    <label className="block text-xs">
+                                        <span className="font-medium text-secondary">City / District</span>
+                                        <input
+                                            type="text"
+                                            value={editForm.city}
+                                            onChange={(e) => setEditForm({ ...editForm, city: e.target.value })}
+                                            className="mt-1 w-full rounded-xl border border-border bg-background px-3 py-2 text-sm"
+                                        />
+                                    </label>
+                                    <label className="block text-xs">
+                                        <span className="font-medium text-secondary">State</span>
+                                        <input
+                                            type="text"
+                                            value={editForm.state}
+                                            onChange={(e) => setEditForm({ ...editForm, state: e.target.value })}
+                                            className="mt-1 w-full rounded-xl border border-border bg-background px-3 py-2 text-sm"
+                                        />
+                                    </label>
+                                </div>
+                                <div className="pt-2 flex justify-end gap-2">
+                                    <button type="button" onClick={() => setActiveModal(null)} className="rounded-full border border-border px-4 py-2 text-xs font-medium">Cancel</button>
+                                    <button type="submit" disabled={saving} className="inline-flex items-center gap-1.5 rounded-full bg-primary text-primary-foreground px-5 py-2 text-xs font-semibold">
+                                        {saving && <Loader2 className="h-3.5 w-3.5 animate-spin" />} Save
+                                    </button>
+                                </div>
+                            </form>
+                        </div>
+                    </div>
+                </ModalPortal>
+            )}
 
             {/* Logout Confirmation Modal */}
             {showLogoutConfirm && (
                 <ModalPortal><div className="fixed inset-0 z-[1000] bg-background/80 backdrop-blur-sm flex items-center justify-center p-4">
-                    <div className="bg-card border border-border rounded-2xl w-full max-w-sm p-6 shadow-2xl space-y-5 animate-in fade-in zoom-in-95 duration-200">
+                    <div className="bg-card border border-border rounded-2xl w-full max-w-sm p-6 shadow-2xl space-y-5">
                         <div className="flex items-center gap-3">
                             <span className="grid place-items-center h-11 w-11 rounded-xl bg-emergency/10 text-emergency shrink-0">
                                 <LogOut className="h-5 w-5" />
@@ -262,13 +556,13 @@ export default function L1Profile() {
                         <div className="flex gap-2 pt-1">
                             <button
                                 type="button"
-                                onClick={() => {
-                                    // Clear current user/role from shared state and return to main login.
+                                onClick={async () => {
+                                    await logoutSession();
                                     clearOnboarding();
                                     setShowLogoutConfirm(false);
+                                    setProfile(null);
                                     toast.success("Logged out successfully.");
-                                    setRole(null);
-                                    navigate("/login");
+                                    navigate("/login", { replace: true });
                                 }}
                                 className="flex-1 rounded-full bg-emergency hover:bg-emergency/90 text-white py-2 text-xs font-semibold transition-colors"
                             >
@@ -288,48 +582,32 @@ export default function L1Profile() {
 
             {activeModal === "privacy" && (
                 <ModalPortal><div className="fixed inset-0 z-[1000] bg-background/80 backdrop-blur-sm flex items-center justify-center p-4">
-                    <div className="bg-card border border-border rounded-2xl w-full max-w-lg p-6 shadow-xl space-y-5 animate-in fade-in zoom-in-95 duration-200">
+                    <div className="bg-card border border-border rounded-2xl w-full max-w-lg p-6 shadow-xl space-y-5">
                         <div className="flex items-center justify-between">
                             <div className="flex items-center gap-3">
                                 <span className="grid place-items-center h-10 w-10 rounded-xl bg-soft-teal text-primary">
                                     <Lock className="h-5 w-5" />
                                 </span>
                                 <div>
-                                    <h3 className="font-display text-lg font-semibold text-foreground">
-                                        Responder Privacy Protocol
-                                    </h3>
-                                    <p className="text-xs text-muted">
-                                        Progressive information & data access control
-                                    </p>
+                                    <h3 className="font-display text-lg font-semibold text-foreground">Responder Privacy Protocol</h3>
+                                    <p className="text-xs text-muted">Progressive information &amp; data access control</p>
                                 </div>
                             </div>
-                            <button
-                                type="button"
-                                onClick={() => setActiveModal(null)}
-                                className="grid place-items-center h-8 w-8 rounded-full hover:bg-accent text-muted"
-                            >
+                            <button type="button" onClick={() => setActiveModal(null)} className="grid place-items-center h-8 w-8 rounded-full hover:bg-accent text-muted">
                                 <X className="h-4 w-4" />
                             </button>
                         </div>
-                        <div className="space-y-3 text-xs text-secondary leading-relaxed">
-                            <div className="rounded-xl border border-border bg-background p-4 flex items-start gap-3">
-                                <EyeOff className="h-5 w-5 text-primary shrink-0 mt-0.5" />
-                                <div>
-                                    <div className="font-medium text-foreground text-sm">
-                                        Progressive Information Model
-                                    </div>
-                                    <p className="mt-1">
-                                        As a Level 1 responder, you only see essential case details (approximate location, reported observation). Sensitive identities remain strictly shielded.
-                                    </p>
-                                </div>
+                        <div className="rounded-xl border border-border bg-background p-4 flex items-start gap-3 text-xs text-secondary leading-relaxed">
+                            <EyeOff className="h-5 w-5 text-primary shrink-0 mt-0.5" />
+                            <div>
+                                <div className="font-medium text-foreground text-sm">Progressive Information Model</div>
+                                <p className="mt-1">
+                                    As a Level 1 responder, you only see essential case details needed to safely verify on scene. Reporter identities and child records remain protected by server-side authorization.
+                                </p>
                             </div>
                         </div>
                         <div className="pt-2 flex justify-end">
-                            <button
-                                type="button"
-                                onClick={() => setActiveModal(null)}
-                                className="rounded-full bg-primary text-primary-foreground px-5 py-2 text-xs font-medium"
-                            >
+                            <button type="button" onClick={() => setActiveModal(null)} className="rounded-full bg-primary text-primary-foreground px-5 py-2 text-xs font-medium">
                                 Done
                             </button>
                         </div>
@@ -339,34 +617,26 @@ export default function L1Profile() {
 
             {activeModal === "settings" && (
                 <ModalPortal><div className="fixed inset-0 z-[1000] bg-background/80 backdrop-blur-sm flex items-center justify-center p-4">
-                    <div className="bg-card border border-border rounded-2xl w-full max-w-lg p-6 shadow-xl space-y-5 animate-in fade-in zoom-in-95 duration-200">
+                    <div className="bg-card border border-border rounded-2xl w-full max-w-lg p-6 shadow-xl space-y-5">
                         <div className="flex items-center justify-between">
                             <div className="flex items-center gap-3">
                                 <span className="grid place-items-center h-10 w-10 rounded-xl bg-soft-teal text-primary">
                                     <SlidersHorizontal className="h-5 w-5" />
                                 </span>
                                 <div>
-                                    <h3 className="font-display text-lg font-semibold text-foreground">
-                                        Responder Settings
-                                    </h3>
-                                    <p className="text-xs text-muted">
-                                        Alert radius & availability
-                                    </p>
+                                    <h3 className="font-display text-lg font-semibold text-foreground">Responder Settings</h3>
+                                    <p className="text-xs text-muted">Alert radius, duty availability &amp; notifications</p>
                                 </div>
                             </div>
-                            <button
-                                type="button"
-                                onClick={() => setActiveModal(null)}
-                                className="grid place-items-center h-8 w-8 rounded-full hover:bg-accent text-muted"
-                            >
+                            <button type="button" onClick={() => setActiveModal(null)} className="grid place-items-center h-8 w-8 rounded-full hover:bg-accent text-muted">
                                 <X className="h-4 w-4" />
                             </button>
                         </div>
                         <form onSubmit={handleSaveSettings} className="space-y-4">
-                            <div className="flex items-center justify-between rounded-xl border border-border bg-background p-3">
+                            <label className="flex items-center justify-between rounded-xl border border-border bg-background p-3 cursor-pointer">
                                 <div>
-                                    <div className="text-sm font-medium text-foreground">On-Duty Availability</div>
-                                    <div className="text-xs text-muted">Receive nearby emergency assistance requests</div>
+                                    <div className="text-sm font-medium text-foreground">On-Duty Availability (Next 8h)</div>
+                                    <div className="text-xs text-muted">Receive nearby assistance offers</div>
                                 </div>
                                 <input
                                     type="checkbox"
@@ -374,34 +644,33 @@ export default function L1Profile() {
                                     onChange={(e) => setSettings({ ...settings, onDuty: e.target.checked })}
                                     className="h-4 w-4 rounded accent-primary"
                                 />
-                            </div>
+                            </label>
                             <div>
-                                <label className="text-xs font-medium text-secondary block mb-1">
-                                    Assistance Request Alert Radius
-                                </label>
+                                <label className="text-xs font-medium text-secondary block mb-1">Response Alert Radius</label>
                                 <select
-                                    value={settings.alertRadius}
-                                    onChange={(e) => setSettings({ ...settings, alertRadius: e.target.value })}
-                                    className="w-full rounded-xl border border-border bg-background px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-primary/40"
+                                    value={settings.responseRadiusKm}
+                                    onChange={(e) => setSettings({ ...settings, responseRadiusKm: Number(e.target.value) })}
+                                    className="w-full rounded-xl border border-border bg-background px-3 py-2 text-sm"
                                 >
-                                    <option value="1 km">1 km (Immediate locality)</option>
-                                    <option value="3 km">3 km (Neighborhood)</option>
-                                    <option value="5 km">5 km (City Zone)</option>
+                                    <option value={2}>2 km (Immediate locality)</option>
+                                    <option value={5}>5 km (Neighborhood)</option>
+                                    <option value={10}>10 km (City Zone)</option>
+                                    <option value={25}>25 km (District)</option>
                                 </select>
                             </div>
+                            <label className="flex items-center justify-between rounded-xl border border-border bg-background p-3 cursor-pointer">
+                                <span className="text-sm font-medium text-foreground">Dispatch Assignment Alerts</span>
+                                <input
+                                    type="checkbox"
+                                    checked={settings.assignmentAlerts}
+                                    onChange={(e) => setSettings({ ...settings, assignmentAlerts: e.target.checked })}
+                                    className="h-4 w-4 rounded accent-primary"
+                                />
+                            </label>
                             <div className="pt-2 flex justify-end gap-2">
-                                <button
-                                    type="button"
-                                    onClick={() => setActiveModal(null)}
-                                    className="rounded-full border border-border bg-card hover:bg-accent px-4 py-2 text-xs font-medium text-foreground"
-                                >
-                                    Cancel
-                                </button>
-                                <button
-                                    type="submit"
-                                    className="rounded-full bg-primary text-primary-foreground px-5 py-2 text-xs font-medium"
-                                >
-                                    Save Preferences
+                                <button type="button" onClick={() => setActiveModal(null)} className="rounded-full border border-border px-4 py-2 text-xs font-medium">Cancel</button>
+                                <button type="submit" disabled={saving} className="inline-flex items-center gap-1.5 rounded-full bg-primary text-primary-foreground px-5 py-2 text-xs font-medium">
+                                    {saving && <Loader2 className="h-3.5 w-3.5 animate-spin" />} Save Preferences
                                 </button>
                             </div>
                         </form>
@@ -409,157 +678,100 @@ export default function L1Profile() {
                 </div></ModalPortal>
             )}
 
-            {/* PCRN Level 2 Info Modal */}
             {activeModal === "pcrn-info" && (
                 <ModalPortal><div className="fixed inset-0 z-[1000] bg-background/80 backdrop-blur-sm flex items-center justify-center p-4">
-                    <div className="bg-card border border-border rounded-2xl w-full max-w-lg p-6 shadow-xl space-y-6 animate-in fade-in zoom-in-95 duration-200 max-h-[90vh] overflow-y-auto">
+                    <div className="bg-card border border-border rounded-2xl w-full max-w-lg p-6 shadow-xl space-y-6 max-h-[90vh] overflow-y-auto">
                         <div className="flex items-start justify-between gap-3">
                             <div className="flex items-center gap-3">
                                 <span className="grid place-items-center h-10 w-10 rounded-xl bg-primary/10 text-primary shrink-0">
                                     <ShieldCheck className="h-6 w-6" />
                                 </span>
                                 <div>
-                                    <h3 className="font-display text-lg font-bold text-foreground">
-                                        PCRN Level 2 Membership
-                                    </h3>
-                                    <p className="text-xs text-muted">
-                                        Progressive Community Response Network Coordinator
-                                    </p>
+                                    <h3 className="font-display text-lg font-bold text-foreground">PCRN Level 2 Membership</h3>
+                                    <p className="text-xs text-muted">Progressive Community Response Network Coordinator</p>
                                 </div>
                             </div>
-                            <button
-                                type="button"
-                                onClick={() => setActiveModal(null)}
-                                className="grid place-items-center h-8 w-8 rounded-full hover:bg-accent text-muted shrink-0"
-                            >
+                            <button type="button" onClick={() => setActiveModal(null)} className="grid place-items-center h-8 w-8 rounded-full hover:bg-accent text-muted shrink-0">
                                 <X className="h-4 w-4" />
                             </button>
                         </div>
-
                         <div className="space-y-4 text-sm text-secondary">
-                            {/* What is a Level 2 PCRN Member */}
                             <div className="rounded-xl border border-border bg-background p-4 space-y-1.5">
                                 <div className="flex items-center gap-2 text-foreground font-semibold text-sm">
-                                    <Award className="h-4 w-4 text-primary" />
-                                    What is a Level 2 PCRN Member?
+                                    <Award className="h-4 w-4 text-primary" /> What is a Level 2 PCRN Member?
                                 </div>
                                 <p className="text-xs text-muted leading-relaxed">
-                                    A Level 2 Progressive Community Response Network (PCRN) member is an authorized regional coordinator responsible for triaging emergency case requests and facilitating handoffs to Level 3 professionals and partner NGOs.
+                                    A Level 2 Coordinator reviews escalated cases from Level 1 responders and coordinates specialized referrals with verified Partner NGOs.
                                 </p>
                             </div>
-
-                            {/* How to Become One */}
                             <div className="rounded-xl border border-border bg-background p-4 space-y-1.5">
                                 <div className="flex items-center gap-2 text-foreground font-semibold text-sm">
-                                    <CheckCheck className="h-4 w-4 text-primary" />
-                                    How to Become One?
+                                    <CheckCheck className="h-4 w-4 text-primary" /> How to Qualify
                                 </div>
                                 <ul className="text-xs text-muted leading-relaxed space-y-1 list-disc list-inside">
-                                    <li>Fill out the basic details form.</li>
-                                    <li>Complete Level 2 coordinator training.</li>
-                                    <li>Agree to Nirikshan's code of conduct & confidentiality guidelines.</li>
-                                    <li>Receive your digital PCRN Level 2 badge.</li>
+                                    <li>Hold an active verified Level 1 status (21+).</li>
+                                    <li>Complete coordinator training &amp; achieve ≥ 80% assessment score.</li>
+                                    <li>Await institutional approval on your Level 2 application.</li>
                                 </ul>
                             </div>
-
-                            {/* Role & Responsibilities */}
                             <div className="rounded-xl border border-border bg-background p-4 space-y-1.5">
                                 <div className="flex items-center gap-2 text-foreground font-semibold text-sm">
-                                    <HeartHandshake className="h-4 w-4 text-primary" />
-                                    Role & Responsibilities
+                                    <HeartHandshake className="h-4 w-4 text-primary" /> Role &amp; Boundaries
                                 </div>
-                                <ul className="text-xs text-muted leading-relaxed space-y-1 list-disc list-inside">
-                                    <li>Manage and triage incoming emergency case dispatches across local zones.</li>
-                                    <li>Coordinate intake with Level 1 field responders, NGOs, and Level 3 specialists.</li>
-                                    <li>Supervise ground safety protocols and ensure rapid case resolution.</li>
-                                    <li>Oversee regional community response metrics and field verification logs.</li>
-                                </ul>
+                                <p className="text-xs text-muted leading-relaxed">
+                                    Coordinators triage escalations and assist routing — statutory welfare decisions remain with Partner NGOs and Level 3 professionals.
+                                </p>
                             </div>
                         </div>
-
                         <div className="flex gap-2 pt-2 border-t border-border">
-                            <button
-                                type="button"
-                                onClick={() => setActiveModal(null)}
-                                className="flex-1 rounded-full border border-border bg-card hover:bg-accent text-foreground py-2.5 text-xs font-medium transition-colors"
-                            >
-                                Close
-                            </button>
-                            <button
-                                type="button"
-                                onClick={() => setActiveModal("pcrn-verify")}
-                                className="flex-1 rounded-full bg-primary hover:bg-primary-hover text-primary-foreground py-2.5 text-xs font-medium transition-colors"
-                            >
-                                Yes, Get Verified Now
-                            </button>
+                            <button type="button" onClick={() => setActiveModal(null)} className="flex-1 rounded-full border border-border py-2.5 text-xs font-medium">Close</button>
+                            {l2Meta.status === "NOT_APPLIED" && (
+                                <button type="button" onClick={() => setActiveModal("pcrn-verify")} className="flex-1 rounded-full bg-primary text-primary-foreground py-2.5 text-xs font-medium">
+                                    Apply Now
+                                </button>
+                            )}
                         </div>
                     </div>
                 </div></ModalPortal>
             )}
 
-            {/* PCRN Level 2 Verification Request Modal */}
             {activeModal === "pcrn-verify" && (
                 <ModalPortal><div className="fixed inset-0 z-[1000] bg-background/80 backdrop-blur-sm flex items-center justify-center p-4">
-                    <div className="bg-card border border-border rounded-2xl w-full max-w-md p-6 shadow-xl space-y-5 animate-in fade-in zoom-in-95 duration-200">
+                    <div className="bg-card border border-border rounded-2xl w-full max-w-md p-6 shadow-xl space-y-5">
                         <div className="flex items-start justify-between gap-3">
-                            <div className="flex items-center gap-3">
-                                <span className="grid place-items-center h-10 w-10 rounded-xl bg-verified/10 text-verified shrink-0">
-                                    <ShieldCheck className="h-6 w-6" />
-                                </span>
-                                <div>
-                                    <h3 className="font-display text-lg font-bold text-foreground">
-                                        Level 2 PCRN Verification
-                                    </h3>
-                                    <p className="text-xs text-muted">
-                                        Regional Coordinator Upgrade
-                                    </p>
-                                </div>
+                            <div>
+                                <h3 className="font-display text-lg font-bold text-foreground">Level 2 PCRN Application</h3>
+                                <p className="text-xs text-muted">Authenticated applicant summary</p>
                             </div>
-                            <button
-                                type="button"
-                                onClick={() => setActiveModal(null)}
-                                className="grid place-items-center h-8 w-8 rounded-full hover:bg-accent text-muted shrink-0"
-                            >
+                            <button type="button" onClick={() => setActiveModal(null)} className="grid place-items-center h-8 w-8 rounded-full hover:bg-accent text-muted">
                                 <X className="h-4 w-4" />
                             </button>
                         </div>
-
-                        <p className="text-xs text-secondary leading-relaxed">
-                            Confirm your application to upgrade to a Level 2 PCRN Coordinator. Our administrative team will verify your credentials and activate coordinator permissions.
-                        </p>
-
                         <div className="rounded-xl bg-accent/40 border border-border p-3.5 space-y-2 text-xs">
                             <div className="flex items-center justify-between text-muted">
                                 <span>Applicant Name:</span>
-                                <span className="text-foreground font-medium">{L1_USER.name}</span>
+                                <span className="text-foreground font-medium">{identity.name}</span>
                             </div>
                             <div className="flex items-center justify-between text-muted">
                                 <span>Email Address:</span>
-                                <span className="text-foreground font-medium">{L1_USER.email}</span>
+                                <span className="text-foreground font-medium">{identity.email || "Not set"}</span>
                             </div>
                             <div className="flex items-center justify-between text-muted">
-                                <span>Current Status:</span>
-                                <span className="text-foreground font-medium">Level 1 Member</span>
+                                <span>Current L1 Status:</span>
+                                <span className="text-foreground font-medium">{l1Meta.label}</span>
                             </div>
                         </div>
-
                         <div className="flex gap-2 pt-1">
-                            <button
-                                type="button"
-                                onClick={() => setActiveModal(null)}
-                                className="flex-1 rounded-full border border-border bg-card hover:bg-accent text-foreground py-2.5 text-xs font-medium transition-colors"
-                            >
-                                Cancel
-                            </button>
+                            <button type="button" onClick={() => setActiveModal(null)} className="flex-1 rounded-full border border-border py-2.5 text-xs font-medium">Cancel</button>
                             <button
                                 type="button"
                                 onClick={() => {
                                     setActiveModal(null);
-                                    toast.success("Level 2 verification request submitted! An administrator will review your application within 24 hours.");
+                                    navigate("/l2/signup");
                                 }}
-                                className="flex-1 rounded-full bg-primary hover:bg-primary-hover text-primary-foreground py-2.5 text-xs font-medium transition-colors"
+                                className="flex-1 rounded-full bg-primary text-primary-foreground py-2.5 text-xs font-medium"
                             >
-                                Submit Request
+                                Continue to Application
                             </button>
                         </div>
                     </div>

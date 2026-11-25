@@ -1,0 +1,21 @@
+{
+  "id": "get-cases-id-chat",
+  "variant": "stranger",
+  "method": "GET",
+  "path": "/api/cases/00000000-0000-4000-8000-000000000001/chat",
+  "auth": "pcrn2",
+  "phase": "read",
+  "request": {},
+  "response": {
+    "status": 403,
+    "body": {
+      "error": "You are not a participant in this case"
+    }
+  },
+  "meta": {
+    "capturedAt": "2026-11-09T13:08:19.772Z",
+    "volatileKeys": [],
+    "dynamicParams": [],
+    "notes": "non-participant → 403 (chat never 404s)"
+  }
+}

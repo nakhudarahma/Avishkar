@@ -1,4 +1,4 @@
-import React, { useEffect, useState } from "react";
+import React, { useCallback, useEffect, useState } from "react";
 import { Link, useNavigate } from "react-router-dom";
 import { Tabs, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { PageHeader } from "@/components/SectionHeader";
@@ -8,6 +8,9 @@ import { Folder, FileText, Trash2, ArrowRight, Plus } from "lucide-react";
 import { L3_CASES } from "@/lib/l3NgoData";
 import { OBSERVATIONS } from "@/lib/mockData";
 import { getDrafts, deleteDraft } from "@/lib/draftsStore";
+import { getAccessToken, listCases } from "@/lib/api";
+import { classifyL3Cases } from "@/lib/l3Management";
+import { useRealtimeDomain } from "@/lib/realtime";
 
 const draftSummary = (draft) => {
     const obs = (draft.form?.observations || [])
@@ -21,12 +24,36 @@ export default function L3MyCases() {
     const navigate = useNavigate();
     const [tab, setTab] = useState("assigned");
     const [drafts, setDrafts] = useState([]);
+    const online = Boolean(getAccessToken());
+    const [backendCases, setBackendCases] = useState(() => (online ? [] : null));
 
-    useEffect(() => {
+    const loadCases = useCallback(() => {
         setDrafts(getDrafts());
-    }, [tab]);
+        if (!online) {
+            setBackendCases(null);
+            return undefined;
+        }
+        let active = true;
+        listCases()
+            .then((rows) => {
+                if (active) setBackendCases(rows);
+            })
+            .catch(() => {
+                if (active) setBackendCases([]);
+            });
+        return () => {
+            active = false;
+        };
+    }, [online]);
 
-    const list = L3_CASES[tab] ?? [];
+    useEffect(() => loadCases(), [loadCases, tab]);
+
+    useRealtimeDomain(["l3_assignments", "cases", "notifications"], loadCases, {
+        enabled: online,
+    });
+
+    const grouped = online ? classifyL3Cases(backendCases || []) : null;
+    const list = online ? (grouped?.[tab] ?? []) : (L3_CASES[tab] ?? []);
 
     const removeDraft = (id) => {
         deleteDraft(id);
@@ -38,15 +65,25 @@ export default function L3MyCases() {
             <PageHeader
                 eyebrow="Level 3"
                 title="My Cases"
-                description="Cases you are handling as an authorized professional."
+                description="Cases specifically assigned to you by your authorizing Partner NGO, separate from any reports you personally submitted."
             />
             <Tabs value={tab} onValueChange={setTab} className="w-full">
                 <TabsList className="bg-card border border-border rounded-xl p-1 h-auto w-full sm:w-auto flex-wrap">
-                    <TabsTrigger value="assigned" data-testid="l3-tab-assigned" className="data-[state=active]:bg-soft-teal data-[state=active]:text-primary rounded-lg px-4 py-2 text-sm">Assigned</TabsTrigger>
-                    <TabsTrigger value="active" data-testid="l3-tab-active" className="data-[state=active]:bg-soft-teal data-[state=active]:text-primary rounded-lg px-4 py-2 text-sm">Active</TabsTrigger>
-                    <TabsTrigger value="reported" data-testid="l3-tab-reported" className="data-[state=active]:bg-soft-teal data-[state=active]:text-primary rounded-lg px-4 py-2 text-sm">Reported</TabsTrigger>
-                    <TabsTrigger value="completed" data-testid="l3-tab-completed" className="data-[state=active]:bg-soft-teal data-[state=active]:text-primary rounded-lg px-4 py-2 text-sm">Completed</TabsTrigger>
-                    <TabsTrigger value="drafts" data-testid="l3-tab-drafts" className="data-[state=active]:bg-soft-teal data-[state=active]:text-primary rounded-lg px-4 py-2 text-sm">Drafts{drafts.length ? ` (${drafts.length})` : ""}</TabsTrigger>
+                    <TabsTrigger value="assigned" data-testid="l3-tab-assigned" className="data-[state=active]:bg-soft-teal data-[state=active]:text-primary rounded-lg px-4 py-2 text-sm">
+                        Assigned
+                    </TabsTrigger>
+                    <TabsTrigger value="active" data-testid="l3-tab-active" className="data-[state=active]:bg-soft-teal data-[state=active]:text-primary rounded-lg px-4 py-2 text-sm">
+                        Active
+                    </TabsTrigger>
+                    <TabsTrigger value="reported" data-testid="l3-tab-reported" className="data-[state=active]:bg-soft-teal data-[state=active]:text-primary rounded-lg px-4 py-2 text-sm">
+                        Reported
+                    </TabsTrigger>
+                    <TabsTrigger value="completed" data-testid="l3-tab-completed" className="data-[state=active]:bg-soft-teal data-[state=active]:text-primary rounded-lg px-4 py-2 text-sm">
+                        Completed
+                    </TabsTrigger>
+                    <TabsTrigger value="drafts" data-testid="l3-tab-drafts" className="data-[state=active]:bg-soft-teal data-[state=active]:text-primary rounded-lg px-4 py-2 text-sm">
+                        Drafts{drafts.length ? ` (${drafts.length})` : ""}
+                    </TabsTrigger>
                 </TabsList>
             </Tabs>
 
@@ -76,7 +113,7 @@ export default function L3MyCases() {
                                             {draftSummary(d)}
                                         </div>
                                         <div className="text-xs text-muted mt-0.5">
-                                            Step {(d.step || 1)} of 6 · Saved{" "}
+                                            Step {d.step || 1} of 6 · Saved{" "}
                                             {d.updatedAt ? new Date(d.updatedAt).toLocaleString() : "recently"}
                                         </div>
                                     </div>
@@ -134,7 +171,7 @@ export default function L3MyCases() {
                                 description={
                                     tab === "reported"
                                         ? "Cases you report will appear under this tab."
-                                        : "Cases in this state will appear under this tab."
+                                        : "Cases assigned to you in this state will appear here."
                                 }
                             />
                         </div>

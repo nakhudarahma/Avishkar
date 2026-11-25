@@ -1,0 +1,21 @@
+{
+  "id": "delete-cases-id",
+  "variant": "forbidden-pcrn1",
+  "method": "DELETE",
+  "path": "/api/cases/00000000-0000-4000-8000-000000000001",
+  "auth": "pcrn1",
+  "phase": "write",
+  "request": {},
+  "response": {
+    "status": 403,
+    "body": {
+      "error": "Only the case owner or an admin can delete a case"
+    }
+  },
+  "meta": {
+    "capturedAt": "2026-11-09T13:09:20.756Z",
+    "volatileKeys": [],
+    "dynamicParams": [],
+    "notes": "W13; primary-role gate → 403 Only the case owner or an admin can delete a case"
+  }
+}

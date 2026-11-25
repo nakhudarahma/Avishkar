@@ -1,0 +1,29 @@
+{
+  "id": "post-cases-id-evidence",
+  "variant": "default",
+  "method": "POST",
+  "path": "/api/cases/00000000-0000-4000-8000-000000000003/evidence",
+  "auth": "citizen",
+  "phase": "write",
+  "request": {
+    "form": {
+      "file": "<png:contract.png>"
+    }
+  },
+  "response": {
+    "status": 201,
+    "body": {
+      "id": "<volatile>",
+      "created_at": "<volatile>"
+    }
+  },
+  "meta": {
+    "capturedAt": "2026-11-09T13:09:04.724Z",
+    "volatileKeys": [
+      "created_at",
+      "id"
+    ],
+    "dynamicParams": [],
+    "notes": "W3; multipart field 'file'; caller must be reported_by"
+  }
+}

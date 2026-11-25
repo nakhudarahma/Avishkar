@@ -1,0 +1,60 @@
+{
+  "id": "get-cases-id-ngo-pipeline",
+  "variant": "default",
+  "method": "GET",
+  "path": "/api/cases/00000000-0000-4000-8000-000000000007/ngo-pipeline",
+  "auth": "ngo",
+  "phase": "read",
+  "request": {},
+  "response": {
+    "status": 200,
+    "body": {
+      "pipeline": [
+        {
+          "key": "referred",
+          "label": "Referred",
+          "at": "<volatile>",
+          "state": "pending"
+        },
+        {
+          "key": "accepted",
+          "label": "Accepted",
+          "at": "<volatile>",
+          "state": "pending"
+        },
+        {
+          "key": "assigned",
+          "label": "Assigned",
+          "at": "<volatile>",
+          "state": "pending"
+        },
+        {
+          "key": "intervention",
+          "label": "Intervention",
+          "at": "<volatile>",
+          "state": "pending"
+        },
+        {
+          "key": "follow_up",
+          "label": "Follow-up",
+          "at": "<volatile>",
+          "state": "pending"
+        },
+        {
+          "key": "completed",
+          "label": "Completed",
+          "at": "<volatile>",
+          "state": "pending"
+        }
+      ],
+      "current": ""
+    }
+  },
+  "meta": {
+    "capturedAt": "2026-11-09T13:08:23.683Z",
+    "volatileKeys": [
+      "at"
+    ],
+    "dynamicParams": []
+  }
+}

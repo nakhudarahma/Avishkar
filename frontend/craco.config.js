@@ -30,6 +30,7 @@ function makeDevServerV5Compatible(devServerConfig) {
   compatibleConfig.headers = {
     ...compatibleConfig.headers,
     "Cross-Origin-Resource-Policy": "same-origin",
+    "Cross-Origin-Opener-Policy": "same-origin-allow-popups",
   };
 
   if (onBeforeSetupMiddleware || setupMiddlewares) {
@@ -145,7 +146,14 @@ if (isDevServer) {
 }
 
 const configureDevServer = webpackConfig.devServer;
-webpackConfig.devServer = (devServerConfig) =>
-  makeDevServerV5Compatible(configureDevServer(devServerConfig));
+webpackConfig.devServer = (devServerConfig) => {
+  const compatible = makeDevServerV5Compatible(configureDevServer(devServerConfig));
+  compatible.proxy = [{
+    context: ["/api"],
+    target: process.env.REACT_APP_API_URL || "http://127.0.0.1:3000",
+    changeOrigin: true,
+  }];
+  return compatible;
+};
 
 module.exports = webpackConfig;

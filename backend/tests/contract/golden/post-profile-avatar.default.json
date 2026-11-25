@@ -1,0 +1,29 @@
+{
+  "id": "post-profile-avatar",
+  "variant": "default",
+  "method": "POST",
+  "path": "/api/profile/avatar",
+  "auth": "citizen",
+  "phase": "write",
+  "request": {
+    "form": {
+      "file": "<png:contract.png>"
+    }
+  },
+  "response": {
+    "status": 200,
+    "body": {
+      "avatar_url": "<volatile>",
+      "storage_path": "<volatile>"
+    }
+  },
+  "meta": {
+    "capturedAt": "2026-11-09T13:09:10.122Z",
+    "volatileKeys": [
+      "avatar_url",
+      "storage_path"
+    ],
+    "dynamicParams": [],
+    "notes": "W7; 200 (not 201) {avatar_url, storage_path}; signed URL TTL 86400s"
+  }
+}

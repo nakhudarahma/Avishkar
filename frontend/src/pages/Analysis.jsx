@@ -1,4 +1,4 @@
-import React from "react";
+import React, { useEffect, useState } from "react";
 import {
     ResponsiveContainer,
     BarChart,
@@ -16,17 +16,22 @@ import {
     TrendingDown,
     AlertTriangle,
     Sun,
+    Lock,
 } from "lucide-react";
 import { PageHeader, SectionHeader } from "@/components/SectionHeader";
 import PrivacyNote from "@/components/PrivacyNote";
 import { ToneBadge } from "@/components/StatusBadge";
+import { DeepAnalyticsDashboard } from "@/components/analytics/DeepAnalyticsDashboard";
 import {
     VULNERABILITY_SUMMARY,
     MAP_ZONES,
     HOURLY_REPORTS,
     WEEKLY_REPORTS,
 } from "@/lib/mockData";
-import { cn } from "@/lib/utils";
+import { getAccessToken, getAnalyticsSummary } from "@/lib/api";
+import { describeDataOrigin } from "@/lib/analyticsHelpers";
+import { canAccessRoute } from "@/lib/authGuards";
+import { useRole } from "@/lib/role";
 
 const BAND_TONE = {
     High: "emergency",
@@ -36,13 +41,123 @@ const BAND_TONE = {
 };
 
 export default function Analysis() {
+    const online = Boolean(getAccessToken());
+    const { authStatus, profile } = useRole();
+    const canViewDeepAnalytics = canAccessRoute({
+        authenticated: online && authStatus === "authenticated",
+        profile,
+        allowedRoles: ["pcrn_l3"],
+    }).allowed;
+    const [summary, setSummary] = useState(null);
+    const [loadError, setLoadError] = useState(null);
+    const [loading, setLoading] = useState(online);
+
+    useEffect(() => {
+        if (!online) {
+            setSummary(null);
+            setLoadError(null);
+            setLoading(false);
+            return;
+        }
+        let active = true;
+        setLoading(true);
+        getAnalyticsSummary()
+            .then((data) => {
+                if (!active) return;
+                setSummary(data);
+                setLoadError(null);
+            })
+            .catch((err) => {
+                if (!active) return;
+                setLoadError(err?.message || "Unable to load live community analytics.");
+                setSummary(null);
+            })
+            .finally(() => {
+                if (active) setLoading(false);
+            });
+        return () => {
+            active = false;
+        };
+    }, [online]);
+
+    const vulnerability = online
+        ? summary?.vulnerability || []
+        : VULNERABILITY_SUMMARY;
+    const mapZones = online ? summary?.mapZones || [] : MAP_ZONES;
+    const hourlyData = online ? summary?.hourly || [] : HOURLY_REPORTS;
+    const weeklyData = online ? summary?.weekly || [] : WEEKLY_REPORTS;
+    const responseMinutes = online ? summary?.responseTimeMinutes ?? null : 24;
+    const peakText = online
+        ? summary?.peakLabel
+            ? `Peak: ${summary.peakLabel}`
+            : "Peak: Insufficient report volume"
+        : "Peak: 6 PM – 9 PM";
+    const outcomes = summary?.outcomes || null;
+
+    const summaryOrigin = summary?.dataOrigin
+        ? describeDataOrigin(summary.dataOrigin, {
+              demoCount: summary.demoSampleSize,
+              liveCount: summary.liveSampleSize,
+          })
+        : null;
+
     return (
         <div className="max-w-6xl mx-auto px-4 sm:px-6 lg:px-10 py-4 sm:py-6 lg:py-10 space-y-8 sm:space-y-10">
             <PageHeader
-                eyebrow="Your area"
-                title="Community Awareness"
-                description="Aggregated patterns to help communities stay informed. No individual child is ever exposed."
+                eyebrow={canViewDeepAnalytics ? "Level 3 · Deep Analytics" : "Your area"}
+                title={canViewDeepAnalytics ? "Analytics & Coordination Intelligence" : "Community Awareness"}
+                description={
+                    canViewDeepAnalytics
+                        ? "Privacy-enforced baseline anomalies, grid intelligence, corroboration, stage bottlenecks, and partner outcome analytics."
+                        : "Aggregated patterns to help communities stay informed. No individual child is ever exposed."
+                }
+                right={
+                    !online ? (
+                        <ToneBadge tone="muted">Demo preview · Sample data</ToneBadge>
+                    ) : summaryOrigin ? (
+                        <ToneBadge tone={summaryOrigin.tone}>{summaryOrigin.badgeText}</ToneBadge>
+                    ) : null
+                }
             />
+
+            {canViewDeepAnalytics ? (
+                <DeepAnalyticsDashboard
+                    summaryMeta={
+                        summary
+                            ? {
+                                  origin: summary.dataOrigin,
+                                  demoCount: summary.demoSampleSize,
+                                  liveCount: summary.liveSampleSize,
+                                  suppressionK: summary.suppression?.k ?? 5,
+                              }
+                            : null
+                    }
+                />
+            ) : online && authStatus === "authenticated" ? (
+                <div className="rounded-2xl border border-border bg-secondary/40 p-4 flex items-start gap-3 text-xs text-muted-foreground">
+                    <Lock className="h-4 w-4 shrink-0 mt-0.5 text-foreground" />
+                    <div>
+                        <span className="font-semibold text-foreground">
+                            Deep Coordination Analytics Restricted:
+                        </span>{" "}
+                        Area baselines, grid-level mapping, corroboration metrics, bottleneck tracking, and intervention follow-ups are accessible only to authorized{" "}
+                        <b>PCRN Level 3 professionals</b>. You are viewing the privacy-safe community summary.
+                    </div>
+                </div>
+            ) : null}
+
+            {online && loadError && (
+                <div
+                    role="alert"
+                    className="rounded-xl border border-emergency/30 bg-emergency/10 px-4 py-3 text-sm text-emergency"
+                >
+                    {loadError}
+                </div>
+            )}
+
+            {online && loading && !summary && (
+                <div className="text-sm text-secondary">Loading aggregated analytics…</div>
+            )}
 
             {/* Vulnerability overview */}
             <section>
@@ -51,12 +166,14 @@ export default function Analysis() {
                     title="Vulnerability by area"
                     action={
                         <span className="hidden sm:inline text-xs text-muted">
-                            Aggregated across observed areas
+                            {online && summary
+                                ? `Aggregated across ${summary.sampleSize ?? 0} reports (k >= ${summary.suppression?.k ?? 5})`
+                                : "Aggregated across observed areas"}
                         </span>
                     }
                 />
                 <div className="grid grid-cols-2 lg:grid-cols-4 gap-4">
-                    {VULNERABILITY_SUMMARY.map((v) => (
+                    {vulnerability.map((v) => (
                         <div
                             key={v.band}
                             data-testid={`vuln-band-${v.band.toLowerCase().replace(/\s+/g, "-")}`}
@@ -100,7 +217,7 @@ export default function Analysis() {
                             <span>Area-level zones · no child location shown</span>
                         </div>
                         <div className="mt-4 grid grid-cols-1 md:grid-cols-2 gap-3">
-                            {MAP_ZONES.map((z) => (
+                            {mapZones.map((z) => (
                                 <div
                                     key={z.area}
                                     className="rounded-xl border border-border bg-card/90 p-3.5 sm:p-4 flex flex-col justify-between gap-2.5 shadow-sm transition-all hover:border-primary/40"
@@ -117,13 +234,21 @@ export default function Analysis() {
                                         </ToneBadge>
                                     </div>
                                     <div className="flex items-center gap-2 text-xs text-muted">
-                                        <span className="whitespace-nowrap font-medium text-secondary">
-                                            {z.observations} {z.observations === 1 ? "observation" : "observations"}
-                                        </span>
-                                        <span className="text-muted/60">·</span>
-                                        <span className="whitespace-nowrap">
-                                            Confidence {Math.round(z.confidence * 100)}%
-                                        </span>
+                                        {z.suppressed || z.observations == null ? (
+                                            <span className="font-medium text-secondary">
+                                                Fewer than 5 observations (privacy suppressed)
+                                            </span>
+                                        ) : (
+                                            <>
+                                                <span className="whitespace-nowrap font-medium text-secondary">
+                                                    {z.observations} {z.observations === 1 ? "observation" : "observations"}
+                                                </span>
+                                                <span className="text-muted/60">·</span>
+                                                <span className="whitespace-nowrap">
+                                                    Confidence {Math.round((z.confidence ?? 0) * 100)}%
+                                                </span>
+                                            </>
+                                        )}
                                     </div>
                                 </div>
                             ))}
@@ -146,7 +271,7 @@ export default function Analysis() {
                                 Reports by hour of day
                             </div>
                             <p className="text-xs text-muted mt-0.5">
-                                Most reports come in during the evening.
+                                {online ? "Aggregated report distribution in UTC." : "Most reports come in during the evening."}
                             </p>
                         </div>
                         <div className="flex items-center gap-3 rounded-xl border border-pending/25 bg-pending/10 px-4 py-3">
@@ -155,16 +280,16 @@ export default function Analysis() {
                             </span>
                             <div>
                                 <div className="text-sm font-medium text-foreground">
-                                    Peak: 6 PM – 9 PM
+                                    {peakText}
                                 </div>
                                 <div className="text-xs text-muted mt-0.5">
-                                    Reports spike in the evening — awareness efforts in these hours matter most.
+                                    Timing trends help coordinators allocate responder coverage.
                                 </div>
                             </div>
                         </div>
                         <div className="h-36 sm:h-48">
                             <ResponsiveContainer width="100%" height="100%">
-                                <BarChart data={HOURLY_REPORTS}>
+                                <BarChart data={hourlyData}>
                                     <CartesianGrid
                                         strokeDasharray="3 3"
                                         stroke="hsl(var(--divider))"
@@ -203,12 +328,12 @@ export default function Analysis() {
                                 Weekly trend
                             </div>
                             <p className="text-xs text-muted mt-0.5">
-                                Reports over the last seven days.
+                                Reports over the week.
                             </p>
                         </div>
                         <div className="h-36 sm:h-48 lg:h-[calc(100%-3.5rem)]">
                             <ResponsiveContainer width="100%" height="100%">
-                                <AreaChart data={WEEKLY_REPORTS}>
+                                <AreaChart data={weeklyData}>
                                     <defs>
                                         <linearGradient
                                             id="weekFill"
@@ -277,21 +402,33 @@ export default function Analysis() {
                                 Average report-to-action time
                             </div>
                             <div className="font-display text-5xl font-semibold text-foreground leading-tight">
-                                24 <span className="text-2xl text-muted font-sans font-medium">min</span>
+                                {responseMinutes !== null ? (
+                                    <>
+                                        {responseMinutes}{" "}
+                                        <span className="text-2xl text-muted font-sans font-medium">min</span>
+                                    </>
+                                ) : (
+                                    "—"
+                                )}
                             </div>
                         </div>
                     </div>
                     <div className="flex-1 rounded-xl border border-border bg-background p-4">
                         <p className="text-sm text-secondary leading-relaxed">
-                            From the moment you submit a report, a trained responder is assigned and en route within an average of{" "}
-                            <span className="text-foreground font-medium">24 minutes</span>.
-                            Your observation directly accelerates this process.
+                            {responseMinutes !== null ? (
+                                <>
+                                    From submission to first human verification decision currently averages{" "}
+                                    <span className="text-foreground font-medium">{responseMinutes} minutes</span>.
+                                </>
+                            ) : (
+                                "Insufficient verified cases in this window to compute an observed average response time."
+                            )}
                         </p>
                     </div>
                 </div>
             </section>
 
-            {/* Intervention outcomes — simple callout cards, no line chart */}
+            {/* Intervention outcomes */}
             <section>
                 <SectionHeader
                     eyebrow="Outcome"
@@ -302,35 +439,56 @@ export default function Analysis() {
                         <span className="grid place-items-center h-10 w-10 rounded-xl bg-verified/10 text-verified">
                             <TrendingDown className="h-5 w-5" />
                         </span>
-                        <div className="font-display text-4xl font-semibold text-foreground">58%</div>
-                        <div className="text-sm font-medium text-foreground">Fewer repeat concerns</div>
+                        <div className="font-display text-4xl font-semibold text-foreground">
+                            {online
+                                ? outcomes?.closureRatePct != null
+                                    ? `${outcomes.closureRatePct}%`
+                                    : "—"
+                                : "58%"}
+                        </div>
+                        <div className="text-sm font-medium text-foreground">
+                            {online ? "Verified cases closed" : "Fewer repeat concerns"}
+                        </div>
                         <p className="text-xs text-muted leading-relaxed">
-                            Areas that received an intervention saw significantly fewer follow-up reports within 30 days.
+                            {online
+                                ? `${outcomes?.closedCount ?? 0} of ${outcomes?.verifiedCount ?? 0} verified reports have reached human-reviewed closure.`
+                                : "Areas that received an intervention saw significantly fewer follow-up reports within 30 days."}
                         </p>
                     </div>
                     <div className="rounded-2xl border border-border bg-card p-5 flex flex-col gap-3">
                         <span className="grid place-items-center h-10 w-10 rounded-xl bg-primary/10 text-primary">
                             <Clock3 className="h-5 w-5" />
                         </span>
-                        <div className="font-display text-4xl font-semibold text-foreground">6</div>
-                        <div className="text-sm font-medium text-foreground">Children connected to support</div>
+                        <div className="font-display text-4xl font-semibold text-foreground">
+                            {online ? (outcomes?.childrenSupported ?? 0) : 6}
+                        </div>
+                        <div className="text-sm font-medium text-foreground">
+                            Children connected to support
+                        </div>
                         <p className="text-xs text-muted leading-relaxed">
-                            Out of 8 verified cases this month, 6 children were successfully linked to NGO or welfare support.
+                            {online
+                                ? `Recorded organization interventions across ${outcomes?.verifiedCount ?? 0} verified cases in the 90-day window.`
+                                : "Out of 8 verified cases this month, 6 children were successfully linked to NGO or welfare support."}
                         </p>
                     </div>
                     <div className="rounded-2xl border border-border bg-card p-5 flex flex-col gap-3">
                         <span className="grid place-items-center h-10 w-10 rounded-xl bg-pending/10 text-pending">
                             <AlertTriangle className="h-5 w-5" />
                         </span>
-                        <div className="font-display text-4xl font-semibold text-foreground">3</div>
-                        <div className="text-sm font-medium text-foreground">High-risk areas under active response</div>
+                        <div className="font-display text-4xl font-semibold text-foreground">
+                            {online ? (outcomes?.highRiskAreas ?? 0) : 3}
+                        </div>
+                        <div className="text-sm font-medium text-foreground">
+                            High-risk areas under active response
+                        </div>
                         <p className="text-xs text-muted leading-relaxed">
-                            Trained responders and NGO partners are currently active in these zones.
+                            Trained responders and NGO partners are prioritized in areas meeting corroboration thresholds.
                         </p>
                     </div>
                 </div>
                 <p className="text-[11px] text-muted mt-3">
-                    These are observed correlations — Nirikshan does not claim direct causation.
+                    {summary?.limitations ||
+                        "These are observed correlations — Nirikshan does not claim direct causation."}
                 </p>
             </section>
         </div>

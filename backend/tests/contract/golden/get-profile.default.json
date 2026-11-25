@@ -1,0 +1,33 @@
+{
+  "id": "get-profile",
+  "variant": "default",
+  "method": "GET",
+  "path": "/api/profile",
+  "auth": "citizen",
+  "phase": "read",
+  "request": {},
+  "response": {
+    "status": 200,
+    "body": {
+      "id": "<volatile>",
+      "name": "Priya Citizen",
+      "initials": "PC",
+      "email": "citizen@nirikshan.demo",
+      "mobile": "+911111100011",
+      "dob": "1990-01-01",
+      "city": "Mumbai",
+      "state": "Maharashtra",
+      "joined": "2026-09-11T11:18:05.051689+00:00",
+      "role": "citizen",
+      "verified": true,
+      "responder": null
+    }
+  },
+  "meta": {
+    "capturedAt": "2026-11-09T13:08:53.138Z",
+    "volatileKeys": [
+      "id"
+    ],
+    "dynamicParams": []
+  }
+}

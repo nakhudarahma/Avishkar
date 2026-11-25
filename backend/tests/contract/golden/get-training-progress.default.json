@@ -1,0 +1,19 @@
+{
+  "id": "get-training-progress",
+  "variant": "default",
+  "method": "GET",
+  "path": "/api/training/progress",
+  "auth": "citizen",
+  "phase": "read",
+  "request": {},
+  "response": {
+    "status": 200,
+    "body": []
+  },
+  "meta": {
+    "capturedAt": "2026-11-09T13:09:00.839Z",
+    "volatileKeys": [],
+    "dynamicParams": [],
+    "notes": "seed clears user_training_progress → []"
+  }
+}

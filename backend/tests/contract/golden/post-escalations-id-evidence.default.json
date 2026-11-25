@@ -1,0 +1,29 @@
+{
+  "id": "post-escalations-id-evidence",
+  "variant": "default",
+  "method": "POST",
+  "path": "/api/escalations/00000000-0000-4000-8000-00000000e001/evidence",
+  "auth": "pcrn2",
+  "phase": "write",
+  "request": {
+    "form": {
+      "file": "<png:contract.png>"
+    }
+  },
+  "response": {
+    "status": 201,
+    "body": {
+      "id": "<volatile>",
+      "created_at": "<volatile>"
+    }
+  },
+  "meta": {
+    "capturedAt": "2026-11-09T13:09:50.696Z",
+    "volatileKeys": [
+      "created_at",
+      "id"
+    ],
+    "dynamicParams": [],
+    "notes": "W33; multipart field 'file'; stored against the escalation's case"
+  }
+}

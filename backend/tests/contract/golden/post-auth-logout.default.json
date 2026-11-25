@@ -1,0 +1,19 @@
+{
+  "id": "post-auth-logout",
+  "variant": "default",
+  "method": "POST",
+  "path": "/api/auth/logout",
+  "auth": "citizen",
+  "phase": "auth",
+  "request": {},
+  "response": {
+    "status": 204,
+    "body": null
+  },
+  "meta": {
+    "capturedAt": "2026-11-09T13:07:46.118Z",
+    "volatileKeys": [],
+    "dynamicParams": [],
+    "notes": "204 empty body; no server-side token revocation"
+  }
+}

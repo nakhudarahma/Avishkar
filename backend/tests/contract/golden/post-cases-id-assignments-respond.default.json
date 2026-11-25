@@ -1,0 +1,30 @@
+{
+  "id": "post-cases-id-assignments-respond",
+  "variant": "default",
+  "method": "POST",
+  "path": "/api/cases/00000000-0000-4000-8000-00000000000f/assignments/respond",
+  "auth": "ngo",
+  "phase": "write",
+  "request": {
+    "body": {
+      "assignment_id": "00000000-0000-4000-8000-00000000a00f",
+      "decision": "ACCEPTED"
+    }
+  },
+  "response": {
+    "status": 200,
+    "body": {
+      "case_id": "<volatile>",
+      "status": "ACCEPTED",
+      "assistance_type": "NGO"
+    }
+  },
+  "meta": {
+    "capturedAt": "2026-11-09T13:09:42.368Z",
+    "volatileKeys": [
+      "case_id"
+    ],
+    "dynamicParams": [],
+    "notes": "W28; seeded OFFERED NGO assignment a00f on NR-CT015"
+  }
+}

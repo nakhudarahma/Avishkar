@@ -1,0 +1,56 @@
+{
+  "id": "get-cases-id",
+  "variant": "admin",
+  "method": "GET",
+  "path": "/api/cases/00000000-0000-4000-8000-000000000001",
+  "auth": "admin",
+  "phase": "read",
+  "request": {},
+  "response": {
+    "status": 200,
+    "body": {
+      "id": "<volatile>",
+      "case_code": "NR-CT001",
+      "status": "SUBMITTED",
+      "emergency_level": "STANDARD",
+      "child_description": "NR-CT contract fixture case 1: child welfare parity corpus entry.",
+      "latitude": 19.101,
+      "longitude": 72.851,
+      "location_label": "NR-CT fixture spot 1",
+      "cannot_call_emergency": false,
+      "reported_by": "dc604b6f-e1b5-422d-9608-e31a5a5b78f6",
+      "created_at": "<volatile>",
+      "updated_at": "<volatile>",
+      "case_assistance": [
+        {
+          "notes": "Human verification needed",
+          "status": "PENDING",
+          "assistance_type": "PCRN"
+        }
+      ],
+      "case_status_history": [
+        {
+          "note": "Contract fixture baseline",
+          "status": "SUBMITTED",
+          "changed_by": "dc604b6f-e1b5-422d-9608-e31a5a5b78f6",
+          "created_at": "<volatile>"
+        }
+      ],
+      "case_assignments": [],
+      "case_verifications": [],
+      "case_escalations": [],
+      "case_interventions": [],
+      "case_followups": []
+    }
+  },
+  "meta": {
+    "capturedAt": "2026-11-09T13:08:14.641Z",
+    "volatileKeys": [
+      "created_at",
+      "id",
+      "updated_at"
+    ],
+    "dynamicParams": [],
+    "notes": "admin gets the full nested field set"
+  }
+}

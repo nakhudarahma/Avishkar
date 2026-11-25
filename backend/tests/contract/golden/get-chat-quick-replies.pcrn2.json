@@ -1,0 +1,24 @@
+{
+  "id": "get-chat-quick-replies",
+  "variant": "pcrn2",
+  "method": "GET",
+  "path": "/api/chat/quick-replies",
+  "auth": "pcrn2",
+  "phase": "read",
+  "request": {},
+  "response": {
+    "status": 200,
+    "body": [
+      "Coordinator, please advise",
+      "Escalating to Level 3",
+      "Field volunteers en route",
+      "Standing by"
+    ]
+  },
+  "meta": {
+    "capturedAt": "2026-11-09T13:08:30.796Z",
+    "volatileKeys": [],
+    "dynamicParams": [],
+    "notes": "quick replies are chosen by primary role"
+  }
+}

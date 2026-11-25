@@ -1,12 +1,24 @@
-/* Nirikshan Service Worker — v1 */
-const CACHE_NAME = 'nirikshan-v1';
+/* Nirikshan Service Worker — v3 */
+const CACHE_NAME = 'nirikshan-v3';
 const SHELL_ASSETS = [
   '/',
-  '/index.html',
   '/static/js/main.chunk.js',
   '/static/js/bundle.js',
   '/static/css/main.chunk.css',
 ];
+
+const SENSITIVE_API_PREFIXES = [
+  '/api/auth/',
+  '/api/profile',
+  '/api/cases/',
+  '/api/notifications',
+  '/api/dashboard/',
+  '/api/escalations/',
+];
+
+function isSensitiveApi(pathname) {
+  return SENSITIVE_API_PREFIXES.some(p => pathname.startsWith(p));
+}
 
 /* ── Install: pre-cache shell ── */
 self.addEventListener('install', (event) => {
@@ -34,15 +46,20 @@ self.addEventListener('activate', (event) => {
   self.clients.claim();
 });
 
-/* ── Fetch: cache-first for shell, network-first for API ── */
+/* ── Fetch: cache-first for shell, network-first for API (skip sensitive) ── */
 self.addEventListener('fetch', (event) => {
   const { request } = event;
   const url = new URL(request.url);
 
-  // Skip non-GET and chrome-extension requests
-  if (request.method !== 'GET' || url.protocol === 'chrome-extension:') return;
+  // Skip non-GET, dev/localhost, and extension requests
+  if (request.method !== 'GET' || url.protocol === 'chrome-extension:' || url.hostname === 'localhost' || url.hostname === '127.0.0.1') return;
 
-  // Network-first for API/backend requests
+  // Network-only for sensitive API endpoints (auth, profile, cases, etc.)
+  if (url.pathname.startsWith('/api/') && isSensitiveApi(url.pathname)) {
+    return;
+  }
+
+  // Network-first for other API/backend requests
   if (url.pathname.startsWith('/api/')) {
     event.respondWith(
       fetch(request)

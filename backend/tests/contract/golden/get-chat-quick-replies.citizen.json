@@ -1,0 +1,23 @@
+{
+  "id": "get-chat-quick-replies",
+  "variant": "citizen",
+  "method": "GET",
+  "path": "/api/chat/quick-replies",
+  "auth": "citizen",
+  "phase": "read",
+  "request": {},
+  "response": {
+    "status": 200,
+    "body": [
+      "I need help",
+      "The child is safe now",
+      "I can provide more details"
+    ]
+  },
+  "meta": {
+    "capturedAt": "2026-11-09T13:08:28.387Z",
+    "volatileKeys": [],
+    "dynamicParams": [],
+    "notes": "quick replies are chosen by primary role"
+  }
+}

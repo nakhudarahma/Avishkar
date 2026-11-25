@@ -1,0 +1,60 @@
+{
+  "id": "get-notifications-preferences",
+  "variant": "default",
+  "method": "GET",
+  "path": "/api/notifications/preferences",
+  "auth": "citizen",
+  "phase": "read",
+  "request": {},
+  "response": {
+    "status": 200,
+    "body": [
+      {
+        "type": "CASE_ROUTED",
+        "enabled": true
+      },
+      {
+        "type": "CASE_VERIFIED",
+        "enabled": true
+      },
+      {
+        "type": "CASE_CLOSED",
+        "enabled": true
+      },
+      {
+        "type": "ESCALATION",
+        "enabled": true
+      },
+      {
+        "type": "ASSIGNMENT",
+        "enabled": true
+      },
+      {
+        "type": "EMERGENCY_FLAG",
+        "enabled": true
+      },
+      {
+        "type": "L1_APPLICATION",
+        "enabled": true
+      },
+      {
+        "type": "L2_APPLICATION",
+        "enabled": true
+      },
+      {
+        "type": "ORG_REGISTRATION",
+        "enabled": true
+      },
+      {
+        "type": "PROFESSIONAL_ASSIGNMENT",
+        "enabled": true
+      }
+    ]
+  },
+  "meta": {
+    "capturedAt": "2026-11-09T13:08:46.522Z",
+    "volatileKeys": [],
+    "dynamicParams": [],
+    "notes": "no stored rows → literal default list"
+  }
+}

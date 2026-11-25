@@ -1,0 +1,257 @@
+{
+  "id": "get-analytics-summary",
+  "variant": "default",
+  "method": "GET",
+  "path": "/api/analytics/summary",
+  "auth": "citizen",
+  "phase": "read",
+  "request": {},
+  "response": {
+    "status": 200,
+    "body": {
+      "vulnerability": [
+        {
+          "band": "High",
+          "count": 6,
+          "tone": "emergency",
+          "note": "Areas with recurring observations under active response"
+        },
+        {
+          "band": "Moderate",
+          "count": 0,
+          "tone": "pending",
+          "note": "Areas with periodic observations"
+        },
+        {
+          "band": "Low",
+          "count": 2,
+          "tone": "verified",
+          "note": "Areas with limited recent observations"
+        },
+        {
+          "band": "Insufficient Evidence",
+          "count": 16,
+          "tone": "muted",
+          "note": "Not enough reports to assess — silence is not safety"
+        }
+      ],
+      "mapZones": [
+        {
+          "area": "Ghatkopar, Mumbai",
+          "band": "High",
+          "confidence": 0.95,
+          "observations": 16,
+          "lat": 19.084842,
+          "lng": 72.909487
+        },
+        {
+          "area": "Borivali, Mumbai",
+          "band": "High",
+          "confidence": 0.7499999999999999,
+          "observations": 15,
+          "lat": 19.223386,
+          "lng": 72.869979
+        },
+        {
+          "area": "Mulund, Mumbai",
+          "band": "High",
+          "confidence": 0.6499999999999999,
+          "observations": 15,
+          "lat": 19.178732,
+          "lng": 72.965771
+        },
+        {
+          "area": "Dadar, Mumbai",
+          "band": "High",
+          "confidence": 0.8499999999999999,
+          "observations": 15,
+          "lat": 19.016007,
+          "lng": 72.83844
+        },
+        {
+          "area": "Chembur, Mumbai",
+          "band": "High",
+          "confidence": 0.95,
+          "observations": 15,
+          "lat": 19.065573,
+          "lng": 72.919486
+        },
+        {
+          "area": "Kurla, Mumbai",
+          "band": "High",
+          "confidence": 0.7499999999999999,
+          "observations": 15,
+          "lat": 19.062036,
+          "lng": 72.885262
+        },
+        {
+          "area": "NR-CT fixture spot 17",
+          "band": "Insufficient Evidence",
+          "confidence": 0.35,
+          "observations": 1,
+          "lat": 19.117,
+          "lng": 72.867
+        },
+        {
+          "area": "NR-CT fixture spot 16",
+          "band": "Low",
+          "confidence": 0.44999999999999996,
+          "observations": 1,
+          "lat": 19.116,
+          "lng": 72.866
+        },
+        {
+          "area": "NR-CT fixture spot 15",
+          "band": "Insufficient Evidence",
+          "confidence": 0.35,
+          "observations": 1,
+          "lat": 19.115,
+          "lng": 72.865
+        },
+        {
+          "area": "NR-CT fixture spot 14",
+          "band": "Insufficient Evidence",
+          "confidence": 0.35,
+          "observations": 1,
+          "lat": 19.114,
+          "lng": 72.864
+        },
+        {
+          "area": "NR-CT fixture spot 13",
+          "band": "Insufficient Evidence",
+          "confidence": 0.35,
+          "observations": 1,
+          "lat": 19.113,
+          "lng": 72.863
+        },
+        {
+          "area": "NR-CT fixture spot 12",
+          "band": "Insufficient Evidence",
+          "confidence": 0.35,
+          "observations": 1,
+          "lat": 19.112,
+          "lng": 72.862
+        },
+        {
+          "area": "NR-CT fixture spot 11",
+          "band": "Insufficient Evidence",
+          "confidence": 0.35,
+          "observations": 1,
+          "lat": 19.111,
+          "lng": 72.861
+        },
+        {
+          "area": "NR-CT fixture spot 10",
+          "band": "Insufficient Evidence",
+          "confidence": 0.35,
+          "observations": 1,
+          "lat": 19.11,
+          "lng": 72.86
+        },
+        {
+          "area": "NR-CT fixture spot 9",
+          "band": "Insufficient Evidence",
+          "confidence": 0.35,
+          "observations": 1,
+          "lat": 19.109,
+          "lng": 72.859
+        },
+        {
+          "area": "NR-CT fixture spot 8",
+          "band": "Insufficient Evidence",
+          "confidence": 0.35,
+          "observations": 1,
+          "lat": 19.108,
+          "lng": 72.858
+        },
+        {
+          "area": "NR-CT fixture spot 7",
+          "band": "Insufficient Evidence",
+          "confidence": 0.35,
+          "observations": 1,
+          "lat": 19.107,
+          "lng": 72.857
+        },
+        {
+          "area": "NR-CT fixture spot 6",
+          "band": "Low",
+          "confidence": 0.44999999999999996,
+          "observations": 1,
+          "lat": 19.106,
+          "lng": 72.856
+        },
+        {
+          "area": "NR-CT fixture spot 5",
+          "band": "Insufficient Evidence",
+          "confidence": 0.35,
+          "observations": 1,
+          "lat": 19.105,
+          "lng": 72.855
+        },
+        {
+          "area": "NR-CT fixture spot 4",
+          "band": "Insufficient Evidence",
+          "confidence": 0.35,
+          "observations": 1,
+          "lat": 19.104,
+          "lng": 72.854
+        },
+        {
+          "area": "NR-CT fixture spot 3",
+          "band": "Insufficient Evidence",
+          "confidence": 0.35,
+          "observations": 1,
+          "lat": 19.103,
+          "lng": 72.853
+        },
+        {
+          "area": "NR-CT fixture spot 2",
+          "band": "Insufficient Evidence",
+          "confidence": 0.35,
+          "observations": 1,
+          "lat": 19.102,
+          "lng": 72.852
+        },
+        {
+          "area": "NR-CT fixture spot 1",
+          "band": "Insufficient Evidence",
+          "confidence": 0.35,
+          "observations": 1,
+          "lat": 19.101,
+          "lng": 72.851
+        },
+        {
+          "area": "Andheri West, near station",
+          "band": "Insufficient Evidence",
+          "confidence": 0.35,
+          "observations": 1,
+          "lat": 19.118,
+          "lng": 72.844
+        }
+      ],
+      "hourly": "<volatile>",
+      "weekly": "<volatile>",
+      "responseTimeMinutes": "<volatile>",
+      "outcomes": {
+        "fewerRepeatPct": 3,
+        "childrenSupported": 62,
+        "highRiskAreas": 20,
+        "verifiedCount": 156,
+        "closedCount": 4
+      },
+      "peakLabel": "<volatile>",
+      "sampleSize": 362,
+      "verificationSample": 182
+    }
+  },
+  "meta": {
+    "capturedAt": "2026-11-09T13:07:47.336Z",
+    "volatileKeys": [
+      "hourly",
+      "peakLabel",
+      "responseTimeMinutes",
+      "weekly"
+    ],
+    "dynamicParams": []
+  }
+}

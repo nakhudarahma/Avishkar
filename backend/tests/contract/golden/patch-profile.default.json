@@ -1,0 +1,25 @@
+{
+  "id": "patch-profile",
+  "variant": "default",
+  "method": "PATCH",
+  "path": "/api/profile",
+  "auth": "citizen",
+  "phase": "write",
+  "request": {
+    "body": {
+      "city_district": "Thane"
+    }
+  },
+  "response": {
+    "status": 200,
+    "body": {
+      "message": "Profile updated successfully"
+    }
+  },
+  "meta": {
+    "capturedAt": "2026-11-09T13:09:08.702Z",
+    "volatileKeys": [],
+    "dynamicParams": [],
+    "notes": "W6; seed restores profile baseline"
+  }
+}

@@ -1,5 +1,5 @@
 import ModalPortal from "@/components/ModalPortal";
-import React, { useEffect, useMemo, useState } from "react";
+import React, { useCallback, useEffect, useMemo, useState } from "react";
 import { toast } from "sonner";
 import {
     Briefcase,
@@ -27,6 +27,19 @@ import EmptyState from "@/components/EmptyState";
 import Modal from "@/components/Modal";
 import { L3_USER } from "@/lib/l3NgoData";
 import { getL3ActiveCases, patchL3Case, resolveCaseByL3, L3_CASES_UPDATED_EVENT } from "@/lib/demoStore";
+import {
+    api,
+    getAccessToken,
+    getCaseChat,
+    getCaseEvidence,
+    getCaseFollowups,
+    listCases,
+    recordFollowup,
+    sendCaseChat,
+    updateFollowupOutcome,
+} from "@/lib/api";
+import { useRole } from "@/lib/role";
+import { useRealtimeDomain } from "@/lib/realtime";
 import { cn } from "@/lib/utils";
 
 const PRIORITY_TONE = {
@@ -337,7 +350,8 @@ function ResolveCaseModal({ open, verdict, note, onVerdict, onNote, onCancel, on
     );
 }
 
-function CaseRow({ item }) {
+function CaseRow({ item, actorName }) {
+    const online = Boolean(getAccessToken());
     const [revealed, setRevealed] = useState(false);
     const [situationOpen, setSituationOpen] = useState(false);
     const [situationText, setSituationText] = useState("");
@@ -346,17 +360,23 @@ function CaseRow({ item }) {
     const [resolveNote, setResolveNote] = useState("");
     const [contactResponderOpen, setContactResponderOpen] = useState(false);
     const [contactOrgOpen, setContactOrgOpen] = useState(false);
+    const [evidenceFiles, setEvidenceFiles] = useState([]);
+    const [followups, setFollowups] = useState([]);
+    const [followupNote, setFollowupNote] = useState("");
+    const [followupOutcome, setFollowupOutcome] = useState("");
+    const [outcomeDrafts, setOutcomeDrafts] = useState({});
+    const [chatMessages, setChatMessages] = useState([]);
+    const [chatText, setChatText] = useState("");
+    const [showCoordPanel, setShowCoordPanel] = useState(false);
+
+    const resolvedActorName = online ? actorName || "Level 3 Professional" : (L3_USER?.name || "Level 3 Professional");
 
     const reviewed = !!item.l3Reviewed;
     const interventionStarted = !!item.l3InterventionStarted;
     const resolved = item.resolvedByL3 || item.status === "resolved" || item.current === "resolved";
 
-    // TODO: BACKEND: persist per-case Level 3 step/status in a single case status record.
-    const currentIndex = useMemo(() => {
-        if (resolved) return FLOW.length; // all complete including Resolved
-        const idx = FLOW.findIndex((f) => f.key === item.current);
-        return idx >= 0 ? idx : 2; // default to L3
-    }, [item.current, resolved]);
+    const flowIndex = FLOW.findIndex((f) => f.key === item.current);
+    const currentIndex = resolved ? FLOW.length : (flowIndex >= 0 ? flowIndex : 2);
 
     const timelineEntries = useMemo(() => {
         // TODO: BACKEND: fetch combined case timeline (L1/L2/L3 updates) ordered chronologically.
@@ -365,14 +385,9 @@ function CaseRow({ item }) {
     }, [item.timeline]);
 
     const stepMeta = (key) => {
-        // TODO: BACKEND: derive per-step actor/time from authoritative event history.
         const info = (item.stepInfo && item.stepInfo[key]) || null;
         if (key === "l3") {
-            if (resolved) {
-                // if resolved, L3 step still shows professional name
-                return info?.by || (L3_USER?.name ? `${L3_USER.name} (L3)` : "Level 3 professional");
-            }
-            return info?.by || (L3_USER?.name ? `${L3_USER.name} (L3)` : "Level 3 professional");
+            return info?.by || `${resolvedActorName} (L3)`;
         }
         if (key === "resolved") {
             const at = item.outcomeAt || info?.at || null;
@@ -384,30 +399,40 @@ function CaseRow({ item }) {
         return null;
     };
 
-    const appendTimeline = (text) => {
+    const appendTimeline = async (action, text) => {
+        if (getAccessToken()) {
+            await api(`/cases/${encodeURIComponent(item.uuid)}/professional-update`, {
+                method: "POST", body: JSON.stringify({ action, notes: text }),
+            });
+            window.dispatchEvent(new Event("nirikshan:l3-backend-updated"));
+            return;
+        }
         const at = formatNow();
-        const actor = L3_USER?.name ? `${L3_USER.name} (Level 3)` : "Level 3 professional";
+        const actor = `${resolvedActorName} (Level 3)`;
         const timeline = [...(item.timeline || []), { text, at, actor, source: "l3" }];
-        // TODO: BACKEND: POST /cases/:id/timeline (situation update). Must not change case status/locks.
         patchL3Case(item.id, { timeline });
     };
 
-    const onReview = () => {
+    const onReview = async () => {
         if (reviewed) return;
+        try { await appendTimeline("REVIEWED", "Case reviewed."); }
+        catch (error) { toast.error(error.message || "Unable to record review"); return; }
+        if (getAccessToken()) { toast.success("Case reviewed."); return; }
         const at = formatNow();
-        const actor = L3_USER?.name ? `${L3_USER.name} (Level 3)` : "Level 3 professional";
+        const actor = `${resolvedActorName} (Level 3)`;
         const timeline = [...(item.timeline || []), { text: "Case reviewed.", at, actor, source: "l3" }];
-        // TODO: BACKEND: persist L3 review step in shared case status.
         patchL3Case(item.id, { l3Reviewed: true, reviewedAt: at, timeline });
         toast.success("Case reviewed.");
     };
 
-    const onIntervention = () => {
+    const onIntervention = async () => {
         if (!reviewed || interventionStarted) return;
+        try { await appendTimeline("INTERVENTION_STARTED", "Intervention started."); }
+        catch (error) { toast.error(error.message || "Unable to start intervention"); return; }
+        if (getAccessToken()) { toast.success("Intervention marked as started."); return; }
         const at = formatNow();
-        const actor = L3_USER?.name ? `${L3_USER.name} (Level 3)` : "Level 3 professional";
+        const actor = `${resolvedActorName} (Level 3)`;
         const timeline = [...(item.timeline || []), { text: "Intervention started.", at, actor, source: "l3" }];
-        // TODO: BACKEND: persist intervention-started step in shared case status.
         patchL3Case(item.id, { l3InterventionStarted: true, interventionStartedAt: at, status: "intervention", timeline });
         toast.success("Intervention marked as started.");
     };
@@ -420,10 +445,11 @@ function CaseRow({ item }) {
         setSituationOpen(false);
         setSituationText("");
     };
-    const sendSituation = () => {
+    const sendSituation = async () => {
         const text = situationText.trim();
         if (!text) return;
-        appendTimeline(`Situation changed: ${text}`);
+        try { await appendTimeline("SITUATION_UPDATE", `Situation changed: ${text}`); }
+        catch (error) { toast.error(error.message || "Unable to send update"); return; }
         setSituationOpen(false);
         setSituationText("");
         toast.success("Update sent.");
@@ -439,13 +465,25 @@ function CaseRow({ item }) {
         setResolveVerdict("");
         setResolveNote("");
     };
-    const confirmResolve = () => {
+    const confirmResolve = async () => {
         const verdict = resolveVerdict;
         const outcomeNote = resolveNote.trim();
         if (!verdict || !outcomeNote) return;
-        const by = L3_USER?.name ? `${L3_USER.name} (Level 3)` : "Level 3 professional";
+        const by = `${resolvedActorName} (Level 3)`;
         const at = formatNow();
-        // TODO: BACKEND: only the Level 3 professional / NGO can resolve a case.
+        if (getAccessToken()) {
+            try {
+                await api(`/cases/${encodeURIComponent(item.uuid)}/professional-complete`, {
+                    method: "POST", body: JSON.stringify({ verdict, note: outcomeNote }),
+                });
+                window.dispatchEvent(new Event("nirikshan:l3-backend-updated"));
+            } catch (error) { toast.error(error.message || "Unable to record outcome"); return; }
+            setResolveOpen(false);
+            setResolveVerdict("");
+            setResolveNote("");
+            toast.success("Case resolved.");
+            return;
+        }
         resolveCaseByL3(item.id, { verdict, outcomeNote, by, at });
         setResolveOpen(false);
         setResolveVerdict("");
@@ -455,7 +493,103 @@ function CaseRow({ item }) {
 
     const l1Responder = item.l1Responder || null;
     const l2Responder = item.l2Responder || null;
-    const orgContact = item.organizationContact || { name: item.organization || "Assigned organization", phone: "+91 90000 00999" }; // TODO: BACKEND
+    const orgContact = item.organizationContact || {
+        name: item.organization || "Partner NGO",
+        phone: null,
+        email: null,
+    };
+
+    const toggleReveal = async () => {
+        if (online && !revealed) {
+            try {
+                const [verFiles, caseFiles] = await Promise.all([
+                    api(`/cases/${encodeURIComponent(item.uuid)}/verification-evidence`).catch(() => []),
+                    getCaseEvidence(item.uuid).catch(() => []),
+                ]);
+                const seen = new Set();
+                const merged = [...(verFiles || []), ...(caseFiles || [])].filter((f) => {
+                    if (!f || seen.has(f.id)) return false;
+                    seen.add(f.id);
+                    return true;
+                });
+                setEvidenceFiles(merged);
+            } catch (error) {
+                toast.error(error.message || "Unable to reveal case evidence");
+                return;
+            }
+        }
+        setRevealed((value) => !value);
+    };
+
+    const toggleCoordPanel = async () => {
+        const next = !showCoordPanel;
+        setShowCoordPanel(next);
+        if (next && online && item.uuid) {
+            try {
+                const [fList, cList] = await Promise.all([
+                    getCaseFollowups(item.uuid).catch(() => []),
+                    getCaseChat(item.uuid).catch(() => []),
+                ]);
+                setFollowups(fList);
+                setChatMessages(cList);
+            } catch {
+                // ignore load errors cleanly
+            }
+        }
+    };
+
+    const handleAddFollowup = async (e) => {
+        e.preventDefault();
+        if (!followupNote.trim() || !online || !item.uuid) return;
+        try {
+            const added = await recordFollowup(
+                item.uuid,
+                followupNote.trim(),
+                undefined,
+                followupOutcome.trim() || undefined,
+            );
+            setFollowups((prev) => [added, ...prev]);
+            setFollowupNote("");
+            setFollowupOutcome("");
+            toast.success("Follow-up logged.");
+            window.dispatchEvent(new Event("nirikshan:l3-backend-updated"));
+        } catch (err) {
+            toast.error(err?.message || "Unable to add follow-up.");
+        }
+    };
+
+    const handleRecordOutcome = async (followupId) => {
+        const outcome = String(outcomeDrafts[followupId] || "").trim();
+        if (!outcome || !online || !item.uuid) return;
+        try {
+            const updated = await updateFollowupOutcome(item.uuid, followupId, outcome);
+            setFollowups((prev) =>
+                prev.map((f) => (f.id === followupId ? { ...f, outcome: updated.outcome } : f)),
+            );
+            setOutcomeDrafts((prev) => {
+                const next = { ...prev };
+                delete next[followupId];
+                return next;
+            });
+            toast.success("Follow-up outcome recorded.");
+            window.dispatchEvent(new Event("nirikshan:l3-backend-updated"));
+        } catch (err) {
+            toast.error(err?.message || "Unable to record follow-up outcome.");
+        }
+    };
+
+    const handleSendCoordNote = async (e) => {
+        e.preventDefault();
+        if (!chatText.trim() || !online || !item.uuid) return;
+        try {
+            const msg = await sendCaseChat(item.uuid, chatText.trim());
+            setChatMessages((prev) => [...prev, msg]);
+            setChatText("");
+            toast.success("Coordination note sent.");
+        } catch (err) {
+            toast.error(err?.message || "Unable to send coordination note.");
+        }
+    };
 
     return (
         <div
@@ -477,14 +611,14 @@ function CaseRow({ item }) {
                         </span>
                     </div>
                     <div className="text-sm text-secondary mt-1">
-                        {item.area} · Escalated from{" "}
-                        <span className="text-foreground font-medium">
-                            {item.source}
-                        </span>{" "}
-                        · Assigned NGO:{" "}
-                        <span className="text-foreground font-medium">
-                            {item.organization}
-                        </span>
+                        {item.area}
+                        {item.source ? (
+                            <>
+                                {" "}· Escalated from <span className="text-foreground font-medium">{item.source}</span>
+                            </>
+                        ) : null}
+                        {" "}· Assigned NGO:{" "}
+                        <span className="text-foreground font-medium">{item.organization}</span>
                     </div>
                 </div>
                 <div className="flex flex-col items-end gap-2">
@@ -565,7 +699,7 @@ function CaseRow({ item }) {
                 <button
                     type="button"
                     data-testid={`l3-reveal-${item.id}`}
-                    onClick={() => setRevealed((v) => !v)}
+                    onClick={toggleReveal}
                     className="w-full flex items-center gap-3 px-4 py-3 hover:bg-accent/40 transition-colors text-left"
                 >
                     <span className="grid place-items-center h-8 w-8 rounded-lg bg-soft-teal text-primary shrink-0">
@@ -592,7 +726,17 @@ function CaseRow({ item }) {
                             {item.sensitive.reporterContext}
                         </SensitiveRow>
                         <SensitiveRow label="Evidence">
-                            {item.sensitive.evidence}
+                            {getAccessToken() ? evidenceFiles.length ? (
+                                <ul className="space-y-1">
+                                    {evidenceFiles.map((file) => (
+                                        <li key={file.id}>
+                                            <a href={file.signed_url} target="_blank" rel="noreferrer" className="text-primary underline">
+                                                {file.original_name || file.evidence_type}
+                                            </a>
+                                        </li>
+                                    ))}
+                                </ul>
+                            ) : "No evidence has been uploaded for this case." : item.sensitive.evidence}
                         </SensitiveRow>
                     </div>
                 )}
@@ -649,10 +793,120 @@ function CaseRow({ item }) {
                         onClick={() => setContactOrgOpen(true)}
                         testId={`l3-call-org-${item.id}`}
                     >
-                        Contact organization
+                        Contact NGO
                     </Row2ActionBtn>
                 </div>
+                {online && (
+                    <button
+                        type="button"
+                        onClick={toggleCoordPanel}
+                        data-testid={`l3-coord-toggle-${item.id}`}
+                        className="w-full rounded-lg border border-border bg-background hover:bg-accent px-3 py-2 text-xs font-medium text-primary"
+                    >
+                        {showCoordPanel ? "Hide Follow-ups & Coordination Notes" : "Open Follow-ups & Coordination Notes"}
+                    </button>
+                )}
             </div>
+
+            {online && showCoordPanel && (
+                <div className="rounded-xl border border-border bg-background p-4 space-y-4">
+                    <div className="space-y-2">
+                        <div className="text-xs font-semibold uppercase tracking-wider text-muted">
+                            Follow-ups ({followups.length})
+                        </div>
+                        {followups.length > 0 && (
+                            <ul className="space-y-1.5 text-xs">
+                                {followups.map((f) => (
+                                    <li key={f.id} className="rounded-lg border border-border bg-card p-2.5 space-y-1.5">
+                                        <div>
+                                            <span className="font-medium text-foreground">{f.notes}</span>
+                                            {f.outcome && <span className="text-muted"> · Outcome: {f.outcome}</span>}
+                                        </div>
+                                        {!f.outcome && (
+                                            <div className="flex gap-2">
+                                                <input
+                                                    type="text"
+                                                    value={outcomeDrafts[f.id] || ""}
+                                                    onChange={(e) =>
+                                                        setOutcomeDrafts((prev) => ({
+                                                            ...prev,
+                                                            [f.id]: e.target.value,
+                                                        }))
+                                                    }
+                                                    placeholder="Record follow-up outcome…"
+                                                    className="flex-1 rounded-lg border border-border bg-background px-2.5 py-1 text-xs"
+                                                />
+                                                <button
+                                                    type="button"
+                                                    onClick={() => handleRecordOutcome(f.id)}
+                                                    className="rounded-full border border-border bg-background hover:bg-accent px-3 py-1 text-[11px] font-medium"
+                                                >
+                                                    Save Outcome
+                                                </button>
+                                            </div>
+                                        )}
+                                    </li>
+                                ))}
+                            </ul>
+                        )}
+                        <form onSubmit={handleAddFollowup} className="flex flex-col sm:flex-row gap-2">
+                            <input
+                                type="text"
+                                value={followupNote}
+                                onChange={(e) => setFollowupNote(e.target.value)}
+                                placeholder="Log a professional follow-up note…"
+                                className="flex-1 rounded-lg border border-border bg-card px-3 py-1.5 text-xs"
+                            />
+                            <input
+                                type="text"
+                                value={followupOutcome}
+                                onChange={(e) => setFollowupOutcome(e.target.value)}
+                                placeholder="Outcome (optional)"
+                                className="sm:w-44 rounded-lg border border-border bg-card px-3 py-1.5 text-xs"
+                            />
+                            <button
+                                type="submit"
+                                className="rounded-full bg-primary text-primary-foreground px-3.5 py-1.5 text-xs font-medium"
+                            >
+                                Add Follow-up
+                            </button>
+                        </form>
+                    </div>
+
+                    <div className="space-y-2 border-t border-border pt-3">
+                        <div className="text-xs font-semibold uppercase tracking-wider text-muted">
+                            Coordination Notes ({chatMessages.length})
+                        </div>
+                        {chatMessages.length > 0 && (
+                            <ul className="space-y-1.5 max-h-40 overflow-y-auto text-xs">
+                                {chatMessages.map((m) => (
+                                    <li key={m.id} className="rounded-lg border border-border bg-card p-2">
+                                        <span className="font-semibold text-primary uppercase text-[10px] mr-1.5">
+                                            [{m.role}]
+                                        </span>
+                                        <span className="text-foreground">{m.text}</span>
+                                    </li>
+                                ))}
+                            </ul>
+                        )}
+                        <form onSubmit={handleSendCoordNote} className="flex gap-2">
+                            <input
+                                type="text"
+                                value={chatText}
+                                onChange={(e) => setChatText(e.target.value)}
+                                placeholder="Send coordination note to case team…"
+                                className="flex-1 rounded-lg border border-border bg-card px-3 py-1.5 text-xs"
+                            />
+                            <button
+                                type="submit"
+                                className="rounded-full border border-border bg-card hover:bg-accent px-3.5 py-1.5 text-xs font-medium"
+                            >
+                                Send Note
+                            </button>
+                        </form>
+                    </div>
+                </div>
+            )}
 
             <SituationChangedModal
                 open={situationOpen}
@@ -694,28 +948,35 @@ function CaseRow({ item }) {
                 title="Contact organization"
                 testId={`l3-contact-org-modal-${item.id}`}
             >
-                <p className="text-sm text-secondary">Contact the assigned NGO for this case. Contact details shown are for demo purposes.</p>
+                <p className="text-sm text-secondary">Authorizing Partner NGO details for this assigned case.</p>
                 <div className="rounded-xl border border-border bg-background p-4 space-y-3">
                     <div>
-                        <div className="text-[11px] uppercase tracking-wider text-muted font-semibold">Assigned NGO</div>
+                        <div className="text-[11px] uppercase tracking-wider text-muted font-semibold">Assigned Partner NGO</div>
                         <div className="text-base font-medium text-foreground mt-0.5">{orgContact.name || item.organization}</div>
-                        <div className="text-sm text-secondary mt-1">{orgContact.phone || "+91 90000 00999"} <span className="text-[11px] text-muted">(demo)</span></div>
+                        <div className="text-sm text-secondary mt-1">
+                            {orgContact.phone || "No direct phone registered on Partner NGO record"}
+                        </div>
+                        {orgContact.email && (
+                            <div className="text-xs text-muted mt-0.5">{orgContact.email}</div>
+                        )}
                     </div>
-                    <div className="flex flex-col sm:flex-row gap-2">
-                        <a
-                            href={telHref(orgContact.phone || "+91 90000 00999")}
-                            className="flex-1 inline-flex items-center justify-center gap-2 rounded-full bg-primary hover:bg-primary-hover text-primary-foreground px-4 py-2 text-sm font-medium transition-colors"
-                        >
-                            <PhoneCall className="h-4 w-4" /> Call now
-                        </a>
-                        <button
-                            type="button"
-                            onClick={() => copyToClipboard(orgContact.phone || "+91 90000 00999", "Number copied.")}
-                            className="flex-1 inline-flex items-center justify-center gap-2 rounded-full border border-border bg-card hover:bg-accent text-foreground px-4 py-2 text-sm font-medium transition-colors"
-                        >
-                            <Copy className="h-4 w-4" /> Copy number
-                        </button>
-                    </div>
+                    {orgContact.phone && (
+                        <div className="flex flex-col sm:flex-row gap-2">
+                            <a
+                                href={telHref(orgContact.phone)}
+                                className="flex-1 inline-flex items-center justify-center gap-2 rounded-full bg-primary hover:bg-primary-hover text-primary-foreground px-4 py-2 text-sm font-medium transition-colors"
+                            >
+                                <PhoneCall className="h-4 w-4" /> Call now
+                            </a>
+                            <button
+                                type="button"
+                                onClick={() => copyToClipboard(orgContact.phone, "Number copied.")}
+                                className="flex-1 inline-flex items-center justify-center gap-2 rounded-full border border-border bg-card hover:bg-accent text-foreground px-4 py-2 text-sm font-medium transition-colors"
+                            >
+                                <Copy className="h-4 w-4" /> Copy number
+                            </button>
+                        </div>
+                    )}
                 </div>
             </ModalShell>
         </div>
@@ -723,21 +984,57 @@ function CaseRow({ item }) {
 }
 
 export default function L3Cases() {
-    const [cases, setCases] = useState(() => getL3ActiveCases());
+    const { profile } = useRole();
+    const online = Boolean(getAccessToken());
+    const [cases, setCases] = useState(() => (online ? [] : getL3ActiveCases()));
+
+    const syncOnlineCases = useCallback(() => {
+        if (!online) return undefined;
+        let active = true;
+        listCases()
+            .then((rows) => {
+                if (active) {
+                    setCases(
+                        (rows || []).filter(
+                            (row) => row.isAssignedL3 && row.status !== "resolved",
+                        ),
+                    );
+                }
+            })
+            .catch(() => {
+                if (active) setCases([]);
+            });
+        return () => {
+            active = false;
+        };
+    }, [online]);
 
     useEffect(() => {
+        if (online) {
+            const cancel = syncOnlineCases();
+            const onUpdate = () => syncOnlineCases();
+            window.addEventListener("nirikshan:l3-backend-updated", onUpdate);
+            return () => {
+                cancel?.();
+                window.removeEventListener("nirikshan:l3-backend-updated", onUpdate);
+            };
+        }
         const sync = () => setCases(getL3ActiveCases());
         sync();
         window.addEventListener(L3_CASES_UPDATED_EVENT, sync);
         return () => window.removeEventListener(L3_CASES_UPDATED_EVENT, sync);
-    }, []);
+    }, [online, syncOnlineCases]);
+
+    useRealtimeDomain(["l3_assignments", "cases", "notifications"], syncOnlineCases, {
+        enabled: online,
+    });
 
     return (
         <div className="max-w-5xl mx-auto px-4 sm:px-6 lg:px-10 py-6 lg:py-10 space-y-8">
             <PageHeader
                 eyebrow="Level 3"
-                title="Assignments"
-                description="Cases escalated from Level 1/2. Sensitive evidence is protected by default and reveals only on your explicit request."
+                title="Assigned Cases"
+                description="Verified cases directly assigned to you by your authorizing Partner NGO. Sensitive evidence is sealed by default and audit-logged when revealed."
             />
 
             {cases.length ? (
@@ -746,6 +1043,7 @@ export default function L3Cases() {
                         <CaseRow
                             key={c.id}
                             item={c}
+                            actorName={profile?.name}
                         />
                     ))}
                 </div>

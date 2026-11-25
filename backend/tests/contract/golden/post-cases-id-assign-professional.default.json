@@ -1,0 +1,35 @@
+{
+  "id": "post-cases-id-assign-professional",
+  "variant": "default",
+  "method": "POST",
+  "path": "/api/cases/00000000-0000-4000-8000-00000000000f/assign-professional",
+  "auth": "ngo",
+  "phase": "write",
+  "request": {
+    "body": {
+      "organization_id": "f5ad62a2-6e4b-44ac-848b-fb3e7ee1e634",
+      "professional_user_id": "a7364287-cab5-4c33-967c-b8d3b54bae3b",
+      "notes": "Contract capture professional assignment."
+    }
+  },
+  "response": {
+    "status": 201,
+    "body": {
+      "id": "<volatile>",
+      "case_id": "<volatile>",
+      "professional_user_id": "<volatile>",
+      "created_at": "<volatile>"
+    }
+  },
+  "meta": {
+    "capturedAt": "2026-11-09T13:09:43.998Z",
+    "volatileKeys": [
+      "case_id",
+      "created_at",
+      "id",
+      "professional_user_id"
+    ],
+    "dynamicParams": [],
+    "notes": "W29; response.id → <profAssignmentId>"
+  }
+}

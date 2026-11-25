@@ -1,0 +1,30 @@
+{
+  "id": "post-cases-id-escalations",
+  "variant": "default",
+  "method": "POST",
+  "path": "/api/cases/00000000-0000-4000-8000-00000000000e/escalations",
+  "auth": "pcrn1",
+  "phase": "write",
+  "request": {
+    "body": {
+      "reason": "Contract capture: L2 support needed for NR-CT014 parity check."
+    }
+  },
+  "response": {
+    "status": 201,
+    "body": {
+      "id": "<volatile>",
+      "status": "OPEN",
+      "created_at": "<volatile>"
+    }
+  },
+  "meta": {
+    "capturedAt": "2026-11-09T13:09:33.328Z",
+    "volatileKeys": [
+      "created_at",
+      "id"
+    ],
+    "dynamicParams": [],
+    "notes": "W21; requires ACCEPTED PCRN assignment; sets case NEEDS_SUPPORT"
+  }
+}

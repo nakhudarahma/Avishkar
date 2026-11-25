@@ -1,0 +1,37 @@
+{
+  "id": "patch-admin-organizations-organizationId-approval",
+  "variant": "default",
+  "method": "PATCH",
+  "path": "/api/admin/organizations/<newOrgId>/approval",
+  "auth": "admin",
+  "phase": "write",
+  "request": {
+    "body": {
+      "approval_status": "APPROVED"
+    }
+  },
+  "response": {
+    "status": 200,
+    "body": {
+      "id": "<volatile>",
+      "name": "TEST_QA Contract Org",
+      "organization_type": "NGO",
+      "approval_status": "APPROVED"
+    }
+  },
+  "meta": {
+    "capturedAt": "2026-11-09T13:09:23.440Z",
+    "volatileKeys": [
+      "id"
+    ],
+    "dynamicParams": [
+      {
+        "marker": "newOrgId",
+        "usage": [
+          "path"
+        ]
+      }
+    ],
+    "notes": "W15"
+  }
+}

@@ -1,0 +1,21 @@
+{
+  "id": "get-admin-users-roles",
+  "variant": "default",
+  "method": "GET",
+  "path": "/api/admin/users/dc604b6f-e1b5-422d-9608-e31a5a5b78f6/roles",
+  "auth": "admin",
+  "phase": "read",
+  "request": {},
+  "response": {
+    "status": 400,
+    "body": {
+      "error": "Invalid request"
+    }
+  },
+  "meta": {
+    "capturedAt": "2026-11-09T13:08:11.548Z",
+    "volatileKeys": [],
+    "dynamicParams": [],
+    "notes": "v1 bug: handler selects id from user_roles but the table has no id column → 42703 → always 400 Invalid request (v1-shapes.md claims 200)"
+  }
+}

@@ -1,0 +1,190 @@
+{
+  "id": "get-analytics-corroboration",
+  "variant": "default",
+  "method": "GET",
+  "path": "/api/analytics/corroboration",
+  "auth": "admin",
+  "phase": "read",
+  "request": {},
+  "response": {
+    "status": 200,
+    "body": [
+      {
+        "area_center_latitude": 19.075,
+        "area_center_longitude": 72.875,
+        "total_observations": 54,
+        "unique_reporters": 6,
+        "repeated_reports_from_same": 48,
+        "independent_corroboration_count": 6,
+        "corroboration_indicator": "HIGH"
+      },
+      {
+        "area_center_latitude": 19.025000000000002,
+        "area_center_longitude": 72.825,
+        "total_observations": 48,
+        "unique_reporters": 3,
+        "repeated_reports_from_same": 45,
+        "independent_corroboration_count": 3,
+        "corroboration_indicator": "HIGH"
+      },
+      {
+        "area_center_latitude": 19.025000000000002,
+        "area_center_longitude": 72.875,
+        "total_observations": 14,
+        "unique_reporters": 3,
+        "repeated_reports_from_same": 11,
+        "independent_corroboration_count": 3,
+        "corroboration_indicator": "HIGH"
+      },
+      {
+        "area_center_latitude": 19.075,
+        "area_center_longitude": 72.925,
+        "total_observations": 26,
+        "unique_reporters": 3,
+        "repeated_reports_from_same": 23,
+        "independent_corroboration_count": 3,
+        "corroboration_indicator": "HIGH"
+      },
+      {
+        "area_center_latitude": 19.025000000000002,
+        "area_center_longitude": 72.925,
+        "total_observations": 4,
+        "unique_reporters": 2,
+        "repeated_reports_from_same": 2,
+        "independent_corroboration_count": 2,
+        "corroboration_indicator": "MEDIUM"
+      },
+      {
+        "area_center_latitude": 18.975,
+        "area_center_longitude": 72.825,
+        "total_observations": 26,
+        "unique_reporters": 3,
+        "repeated_reports_from_same": 23,
+        "independent_corroboration_count": 3,
+        "corroboration_indicator": "HIGH"
+      },
+      {
+        "area_center_latitude": 19.075,
+        "area_center_longitude": 72.825,
+        "total_observations": 18,
+        "unique_reporters": 3,
+        "repeated_reports_from_same": 15,
+        "independent_corroboration_count": 3,
+        "corroboration_indicator": "HIGH"
+      },
+      {
+        "area_center_latitude": 19.175,
+        "area_center_longitude": 72.825,
+        "total_observations": 17,
+        "unique_reporters": 3,
+        "repeated_reports_from_same": 14,
+        "independent_corroboration_count": 3,
+        "corroboration_indicator": "HIGH"
+      },
+      {
+        "area_center_latitude": 19.175,
+        "area_center_longitude": 72.875,
+        "total_observations": 13,
+        "unique_reporters": 3,
+        "repeated_reports_from_same": 10,
+        "independent_corroboration_count": 3,
+        "corroboration_indicator": "HIGH"
+      },
+      {
+        "area_center_latitude": 19.125,
+        "area_center_longitude": 72.925,
+        "total_observations": 25,
+        "unique_reporters": 3,
+        "repeated_reports_from_same": 22,
+        "independent_corroboration_count": 3,
+        "corroboration_indicator": "HIGH"
+      },
+      {
+        "area_center_latitude": 19.175,
+        "area_center_longitude": 72.97500000000001,
+        "total_observations": 21,
+        "unique_reporters": 3,
+        "repeated_reports_from_same": 18,
+        "independent_corroboration_count": 3,
+        "corroboration_indicator": "HIGH"
+      },
+      {
+        "area_center_latitude": 19.125,
+        "area_center_longitude": 72.875,
+        "total_observations": 33,
+        "unique_reporters": 3,
+        "repeated_reports_from_same": 30,
+        "independent_corroboration_count": 3,
+        "corroboration_indicator": "HIGH"
+      },
+      {
+        "area_center_latitude": 19.175,
+        "area_center_longitude": 72.925,
+        "total_observations": 5,
+        "unique_reporters": 2,
+        "repeated_reports_from_same": 3,
+        "independent_corroboration_count": 2,
+        "corroboration_indicator": "MEDIUM"
+      },
+      {
+        "area_center_latitude": 19.225,
+        "area_center_longitude": 72.875,
+        "total_observations": 10,
+        "unique_reporters": 3,
+        "repeated_reports_from_same": 7,
+        "independent_corroboration_count": 3,
+        "corroboration_indicator": "HIGH"
+      },
+      {
+        "area_center_latitude": 19.225,
+        "area_center_longitude": 72.825,
+        "total_observations": 5,
+        "unique_reporters": 3,
+        "repeated_reports_from_same": 2,
+        "independent_corroboration_count": 3,
+        "corroboration_indicator": "HIGH"
+      },
+      {
+        "area_center_latitude": 19.125,
+        "area_center_longitude": 72.825,
+        "total_observations": 20,
+        "unique_reporters": 3,
+        "repeated_reports_from_same": 17,
+        "independent_corroboration_count": 3,
+        "corroboration_indicator": "HIGH"
+      },
+      {
+        "area_center_latitude": 19.225,
+        "area_center_longitude": 72.97500000000001,
+        "total_observations": 8,
+        "unique_reporters": 3,
+        "repeated_reports_from_same": 5,
+        "independent_corroboration_count": 3,
+        "corroboration_indicator": "HIGH"
+      },
+      {
+        "area_center_latitude": 19.225,
+        "area_center_longitude": 73.075,
+        "total_observations": 14,
+        "unique_reporters": 3,
+        "repeated_reports_from_same": 11,
+        "independent_corroboration_count": 3,
+        "corroboration_indicator": "HIGH"
+      },
+      {
+        "area_center_latitude": 19.225,
+        "area_center_longitude": 73.125,
+        "total_observations": 1,
+        "unique_reporters": 1,
+        "repeated_reports_from_same": 0,
+        "independent_corroboration_count": 1,
+        "corroboration_indicator": "LOW"
+      }
+    ]
+  },
+  "meta": {
+    "capturedAt": "2026-11-09T13:07:51.713Z",
+    "volatileKeys": [],
+    "dynamicParams": []
+  }
+}

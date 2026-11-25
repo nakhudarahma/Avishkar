@@ -1,0 +1,34 @@
+{
+  "id": "get-notifications",
+  "variant": "default",
+  "method": "GET",
+  "path": "/api/notifications",
+  "auth": "citizen",
+  "phase": "read",
+  "request": {},
+  "response": {
+    "status": 200,
+    "body": [
+      {
+        "id": "<volatile>",
+        "case_id": "<volatile>",
+        "title": "Contract baseline notification",
+        "body": "Seeded unread notification for contract capture of GET/PATCH /notifications.",
+        "type": "CASE_ROUTED",
+        "read_at": "<volatile>",
+        "created_at": "<volatile>"
+      }
+    ]
+  },
+  "meta": {
+    "capturedAt": "2026-11-09T13:08:45.591Z",
+    "volatileKeys": [
+      "case_id",
+      "created_at",
+      "id",
+      "read_at"
+    ],
+    "dynamicParams": [],
+    "notes": "seed baseline: exactly one unread notification (d001)"
+  }
+}

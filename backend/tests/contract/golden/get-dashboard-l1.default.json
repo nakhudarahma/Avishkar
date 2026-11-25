@@ -1,0 +1,24 @@
+{
+  "id": "get-dashboard-l1",
+  "variant": "default",
+  "method": "GET",
+  "path": "/api/dashboard/l1",
+  "auth": "pcrn1",
+  "phase": "read",
+  "request": {},
+  "response": {
+    "status": 200,
+    "body": {
+      "accepted": 79,
+      "active": 79,
+      "avgResponseMinutes": "<volatile>"
+    }
+  },
+  "meta": {
+    "capturedAt": "2026-11-09T13:08:36.334Z",
+    "volatileKeys": [
+      "avgResponseMinutes"
+    ],
+    "dynamicParams": []
+  }
+}

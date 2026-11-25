@@ -1,0 +1,24 @@
+{
+  "id": "patch-notifications-id-read",
+  "variant": "missing",
+  "method": "PATCH",
+  "path": "/api/notifications/00000000-0000-4000-8000-00000000d0ff/read",
+  "auth": "citizen",
+  "phase": "write",
+  "request": {},
+  "response": {
+    "status": 200,
+    "body": {
+      "id": "<volatile>",
+      "read": true
+    }
+  },
+  "meta": {
+    "capturedAt": "2026-11-09T13:09:14.402Z",
+    "volatileKeys": [
+      "id"
+    ],
+    "dynamicParams": [],
+    "notes": "W10 quirk: 200 even when no row matched"
+  }
+}

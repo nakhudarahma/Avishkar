@@ -1,0 +1,21 @@
+{
+  "id": "delete-profile-avatar",
+  "variant": "default",
+  "method": "DELETE",
+  "path": "/api/profile/avatar",
+  "auth": "citizen",
+  "phase": "write",
+  "request": {},
+  "response": {
+    "status": 200,
+    "body": {
+      "message": "Avatar removed"
+    }
+  },
+  "meta": {
+    "capturedAt": "2026-11-09T13:09:11.566Z",
+    "volatileKeys": [],
+    "dynamicParams": [],
+    "notes": "W8; 200 {message: Avatar removed}"
+  }
+}

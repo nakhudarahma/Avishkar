@@ -1,18 +1,17 @@
 import ModalPortal from "@/components/ModalPortal";
-import React, { useState } from "react";
+import React, { useCallback, useEffect, useState } from "react";
 import { useNavigate, Link } from "react-router-dom";
 import { toast } from "sonner";
 import { clearOnboarding } from "@/lib/onboardingStore";
 import {
     Building2,
     ChevronRight,
-    Sun,
-    Moon,
     Lock,
     Bell,
     SlidersHorizontal,
     BookOpen,
     ShieldCheck,
+    ShieldAlert,
     MapPin,
     Users,
     BadgeCheck,
@@ -24,58 +23,614 @@ import {
     X,
     EyeOff,
     LogOut,
+    Plus,
+    Trash2,
+    Power,
+    Wrench,
+    RefreshCw,
+    AlertTriangle,
 } from "lucide-react";
 import { PageHeader, SectionHeader } from "@/components/SectionHeader";
 import StatCard from "@/components/StatCard";
 import { ToneBadge } from "@/components/StatusBadge";
-import { NGO_ORG, NGO_STATS, NGO_RECOGNITION } from "@/lib/l3NgoData";
-import { useTheme } from "@/lib/theme";
+import {
+    addNgoArea,
+    deleteNgoArea,
+    getAccessToken,
+    getDashboard,
+    getOrganizationsMine,
+    getOrgProfessionals,
+    getOrgRoutingProfile,
+    getServiceCatalog,
+    logoutSession,
+    setResponderAvailability,
+    submitOrgService,
+    updateOrgOperationalAvailability,
+    updateOrgServiceAvailability,
+} from "@/lib/api";
+import { formatServiceLabel, summarizeRoutingEligibility } from "@/lib/ngoRouting";
+import { getAuthorizationStatusMeta, normalizeProfessionalRecord } from "@/lib/l3Management";
+import { computeInitials, formatMemberSince, formatResponseMinutes } from "@/lib/profileHelpers";
 import { useRole } from "@/lib/role";
-import { cn } from "@/lib/utils";
 
 const SECTIONS = [
     { id: "professionals", title: "Team & Professionals", description: "Manage authorized members and roles", icon: Stethoscope, to: "/ngo/professionals" },
     { id: "privacy", title: "Privacy", description: "Progressive information · authorized access only", icon: Lock, modal: "privacy" },
     { id: "notifications", title: "Notifications", description: "Referrals, case updates and follow-ups", icon: Bell, to: "/notifications" },
     { id: "safety", title: "Safeguarding guidelines", description: "Handoff protocol and reporting workflow", icon: BookOpen, modal: "safety" },
-    { id: "settings", title: "Settings", description: "Team members and service areas", icon: SlidersHorizontal, modal: "settings" },
+    { id: "settings", title: "Settings", description: "Operational radius and availability preferences", icon: SlidersHorizontal, modal: "settings" },
 ];
+
+const APPROVAL_TONE = {
+    APPROVED: "verified",
+    PENDING: "pending",
+    REJECTED: "emergency",
+    SUSPENDED: "emergency",
+};
 
 export default function NGOProfile() {
     const navigate = useNavigate();
-    const { setRole } = useRole();
-    const { theme, setTheme } = useTheme();
+    const { profile, authStatus, setProfile } = useRole();
+    const online = Boolean(getAccessToken());
     const [activeModal, setActiveModal] = useState(null);
-    const [settings, setSettings] = useState({
-        autoAssign: true,
-        primaryArea: "Kalyan & Thane Zone",
-        referralEmail: NGO_ORG.contact,
+    const [loading, setLoading] = useState(online);
+    const [loadError, setLoadError] = useState("");
+    const [orgId, setOrgId] = useState(null);
+    const [catalog, setCatalog] = useState([]);
+    const [routingProfile, setRoutingProfile] = useState(null);
+    const [dashStats, setDashStats] = useState({ newReferrals: 0, active: 0, completedAllTime: 0, avgResponse: "—" });
+    const [members, setMembers] = useState([]);
+    const [newServiceCode, setNewServiceCode] = useState("SHELTER_ACCOMMODATION");
+    const [newServiceNotes, setNewServiceNotes] = useState("");
+    const [newAreaName, setNewAreaName] = useState("");
+    const [opForm, setOpForm] = useState({
+        operatingHours: "",
+        maxRadius: "",
+        maxActiveCases: "",
     });
+    const [submitting, setSubmitting] = useState(false);
 
-    const handleSaveSettings = (e) => {
+    const loadOrgData = useCallback(async () => {
+        if (!online) {
+            setLoadError("");
+            setLoading(false);
+            return;
+        }
+        setLoading(true);
+        setLoadError("");
+        try {
+            const [orgs, serviceCat, dash] = await Promise.all([
+                getOrganizationsMine(),
+                getServiceCatalog().catch(() => []),
+                getDashboard("ngo").catch(() => null),
+            ]);
+            setCatalog(serviceCat);
+            if (dash) {
+                setDashStats({
+                    newReferrals: dash.newReferrals ?? 0,
+                    active: dash.active ?? 0,
+                    completedAllTime: dash.completedAllTime ?? 0,
+                    avgResponse: formatResponseMinutes(dash.avgResponse),
+                });
+            }
+            const resolvedOrgId = Array.isArray(orgs) && orgs.length > 0 ? orgs[0].id || orgs[0].organization_id : null;
+            if (!resolvedOrgId) {
+                setOrgId(null);
+                setRoutingProfile(null);
+                setMembers([]);
+                return;
+            }
+            setOrgId(resolvedOrgId);
+            const [rp, profs] = await Promise.all([
+                getOrgRoutingProfile(resolvedOrgId),
+                getOrgProfessionals(resolvedOrgId, { includeAll: true }).catch(() => []),
+            ]);
+            if (rp) {
+                setRoutingProfile(rp);
+                setOpForm({
+                    operatingHours: rp.availability?.operating_hours || rp.availability?.response_availability || "",
+                    maxRadius: rp.availability?.max_response_radius_km ? `${rp.availability.max_response_radius_km} km` : "",
+                    maxActiveCases: rp.availability?.max_active_cases != null ? String(rp.availability.max_active_cases) : "",
+                });
+            }
+            if (Array.isArray(profs)) {
+                setMembers(
+                    profs
+                        .map(normalizeProfessionalRecord)
+                        .filter(Boolean)
+                        .map((m) => ({
+                            ...m,
+                            verification: getAuthorizationStatusMeta(m.authorization_status).label,
+                            active: m.authorization_status === "APPROVED" && m.is_active,
+                        })),
+                );
+            }
+        } catch (err) {
+            setLoadError(err?.message || "Unable to load organization profile.");
+        } finally {
+            setLoading(false);
+        }
+    }, [online]);
+
+    useEffect(() => {
+        setOrgId(null);
+        setRoutingProfile(null);
+        setMembers([]);
+        setDashStats({ newReferrals: 0, active: 0, completedAllTime: 0, avgResponse: "—" });
+        if (authStatus === "loading") return;
+        loadOrgData();
+    }, [authStatus, profile?.id, loadOrgData]);
+
+    const orgRecord = routingProfile?.organization || null;
+    const displayName = orgRecord?.name || (loading ? "Loading organization…" : "No Partner Organization Linked");
+    const displayInitials = computeInitials(orgRecord?.name || "Organization", "NG");
+    const displayJoined = formatMemberSince(orgRecord?.created_at);
+    const displayContact = orgRecord?.official_email || orgRecord?.official_contact || "Not recorded";
+
+    const servicesList = routingProfile?.services || [];
+    const areasList = routingProfile?.areas_served || [];
+    const eligibilitySummary = summarizeRoutingEligibility(routingProfile?.routing_eligibility);
+    const compatibleCatalog = catalog.filter(
+        (item) => !orgRecord?.organization_type || item.allowed_types?.includes(orgRecord.organization_type),
+    );
+
+    const handleSubmitService = async (e) => {
         e.preventDefault();
-        toast.success("NGO Organization settings updated successfully.");
-        setActiveModal(null);
+        if (!online || !orgId) return;
+        setSubmitting(true);
+        try {
+            await submitOrgService(orgId, {
+                service_code: newServiceCode,
+                ...(newServiceNotes.trim() ? { notes: newServiceNotes.trim() } : {}),
+            });
+            setNewServiceNotes("");
+            toast.success("Service submitted as Pending institutional verification.");
+            await loadOrgData();
+        } catch (err) {
+            toast.error(err?.message || "Unable to submit service request");
+        } finally {
+            setSubmitting(false);
+        }
+    };
+
+    const handleToggleServiceAvailability = async (svc) => {
+        if (!online || !orgId) return;
+        try {
+            await updateOrgServiceAvailability(orgId, svc.id, { is_available: !svc.is_available });
+            toast.success(`${formatServiceLabel(svc.service_code, catalog)} marked ${!svc.is_available ? "available" : "paused"}.`);
+            await loadOrgData();
+        } catch (err) {
+            toast.error(err?.message || "Unable to update service availability");
+        }
+    };
+
+    const handleToggleOrgAvailability = async () => {
+        if (!online || !orgId) return;
+        const nextVal = !(routingProfile?.availability?.is_available !== false);
+        try {
+            await updateOrgOperationalAvailability(orgId, { is_available: nextVal });
+            toast.success(nextVal ? "Organization is now accepting referrals." : "Organization referrals paused.");
+            await loadOrgData();
+        } catch (err) {
+            toast.error(err?.message || "Unable to toggle availability");
+        }
+    };
+
+    const handleSaveOperationalSettings = async (e) => {
+        e.preventDefault();
+        if (!online || !orgId) {
+            toast.success("Offline demo preview: sign in to persist organization settings.");
+            setActiveModal(null);
+            return;
+        }
+        setSubmitting(true);
+        try {
+            const payload = {
+                operating_hours: opForm.operatingHours.trim() || null,
+                max_response_radius: opForm.maxRadius.trim() || null,
+                max_active_cases: opForm.maxActiveCases.trim() ? Number(opForm.maxActiveCases.trim()) : null,
+            };
+            await updateOrgOperationalAvailability(orgId, payload);
+            toast.success("Operational routing preferences saved.");
+            setActiveModal(null);
+            await loadOrgData();
+        } catch (err) {
+            toast.error(err?.message || "Unable to save operational settings");
+        } finally {
+            setSubmitting(false);
+        }
+    };
+
+    const handleActivateDutyWindow = async () => {
+        if (!online) return;
+        const now = Date.now();
+        try {
+            await setResponderAvailability({
+                starts_at: new Date(now - 60_000).toISOString(),
+                ends_at: new Date(now + 8 * 3600_000).toISOString(),
+                available: true,
+            });
+            toast.success("Activated 8-hour operational duty window.");
+            await loadOrgData();
+        } catch (err) {
+            toast.error(err?.message || "Unable to activate duty window");
+        }
+    };
+
+    const handleAddArea = async (e) => {
+        e.preventDefault();
+        if (!online || !newAreaName.trim()) return;
+        try {
+            await addNgoArea({ area_name: newAreaName.trim() });
+            setNewAreaName("");
+            toast.success("Service area added.");
+            await loadOrgData();
+        } catch (err) {
+            toast.error(err?.message || "Unable to add service area");
+        }
+    };
+
+    const handleRemoveArea = async (area) => {
+        if (!online || !area.id) return;
+        try {
+            await deleteNgoArea(area.id);
+            toast.success(`Removed service area "${area.area_name}".`);
+            await loadOrgData();
+        } catch (err) {
+            toast.error(err?.message || "Unable to remove service area");
+        }
     };
 
     return (
         <div className="max-w-4xl mx-auto px-4 sm:px-6 lg:px-10 py-6 lg:py-10 space-y-10">
-            <PageHeader eyebrow="Your organization" title="Profile" />
+            <PageHeader eyebrow="Your organization" title="Profile & Routing Configuration" />
 
-            <section className="rounded-2xl border border-border bg-card p-6 flex flex-col sm:flex-row items-start sm:items-center gap-5">
+            {loadError && (
+                <div className="rounded-2xl border border-emergency/30 bg-emergency/10 p-4 flex items-center justify-between gap-3 text-xs text-emergency">
+                    <span className="flex items-center gap-2">
+                        <AlertTriangle className="h-4 w-4 shrink-0" /> {loadError}
+                    </span>
+                    <button
+                        type="button"
+                        onClick={loadOrgData}
+                        className="inline-flex items-center gap-1 rounded-full border border-emergency/40 px-3 py-1 font-semibold"
+                    >
+                        <RefreshCw className="h-3 w-3" /> Retry
+                    </button>
+                </div>
+            )}
+
+            <section className="rounded-2xl border border-border bg-card p-6 flex flex-col sm:flex-row items-start sm:items-center gap-5" data-testid="ngo-profile-identity-card">
                 <div className="grid place-items-center h-16 w-16 rounded-xl bg-primary text-primary-foreground font-display text-xl font-semibold">
-                    {NGO_ORG.initials}
+                    {displayInitials}
                 </div>
                 <div className="flex-1 min-w-0">
-                    <h2 className="font-display text-2xl font-semibold text-foreground">{NGO_ORG.name}</h2>
-                    <div className="text-sm text-secondary mt-0.5">Member since {NGO_ORG.joined}</div>
+                    <h2 className="font-display text-2xl font-semibold text-foreground" data-testid="ngo-profile-name">{displayName}</h2>
+                    <div className="text-sm text-secondary mt-0.5">
+                        {orgRecord?.state_district || "Registered organization"} · Member since {displayJoined}
+                    </div>
+                    {profile?.email && (
+                        <div className="text-xs text-muted mt-0.5">
+                            Signed in as {profile.name || "NGO Representative"} ({profile.email})
+                        </div>
+                    )}
                     <div className="flex flex-wrap items-center gap-2 mt-3">
-                        <ToneBadge tone="muted"><Building2 className="h-3 w-3" /> NGO</ToneBadge>
-                        <ToneBadge tone="verified"><ShieldCheck className="h-3 w-3" /> Verified NGO</ToneBadge>
-                        <ToneBadge tone="info"><BadgeCheck className="h-3 w-3" /> Nirikshan partner</ToneBadge>
+                        <ToneBadge tone="muted"><Building2 className="h-3 w-3" /> {orgRecord?.organization_type || "NGO"}</ToneBadge>
+                        <ToneBadge tone={APPROVAL_TONE[orgRecord?.approval_status] || "muted"}>
+                            <ShieldCheck className="h-3 w-3" /> {orgRecord?.approval_status || "Status Pending"}
+                        </ToneBadge>
+                        {orgRecord?.is_active === false ? (
+                            <ToneBadge tone="emergency">Inactive</ToneBadge>
+                        ) : orgRecord ? (
+                            <ToneBadge tone="info"><BadgeCheck className="h-3 w-3" /> Active Partner</ToneBadge>
+                        ) : null}
                     </div>
                 </div>
             </section>
+
+            {/* Intelligent Routing Readiness, Services, Coverage & Availability */}
+            {online && (
+                <section data-testid="ngo-routing-config" className="space-y-6">
+                    <SectionHeader
+                        eyebrow="Intelligent routing"
+                        title="Services, areas & operational availability"
+                    />
+
+                    {/* Routing Readiness Diagnostic */}
+                    <div className="rounded-2xl border border-border bg-card p-5 space-y-4">
+                        <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+                            <div>
+                                <div className="text-xs uppercase tracking-wider text-muted font-semibold">
+                                    Live routing readiness
+                                </div>
+                                <div className="text-base font-semibold text-foreground mt-0.5 flex items-center gap-2">
+                                    {eligibilitySummary.eligible ? (
+                                        <>
+                                            <ShieldCheck className="h-4 w-4 text-verified" />
+                                            <span>Eligible for verified case routing</span>
+                                        </>
+                                    ) : (
+                                        <>
+                                            <ShieldAlert className="h-4 w-4 text-pending" />
+                                            <span>
+                                                {loading
+                                                    ? "Checking routing status..."
+                                                    : `${eligibilitySummary.passedCount}/${eligibilitySummary.totalCount} routing checks passed`}
+                                            </span>
+                                        </>
+                                    )}
+                                </div>
+                            </div>
+                            <ToneBadge tone={eligibilitySummary.eligible ? "verified" : "pending"}>
+                                {eligibilitySummary.eligible ? "Routing Active" : "Requirements Pending"}
+                            </ToneBadge>
+                        </div>
+
+                        {routingProfile?.routing_eligibility?.checks && (
+                            <div className="grid grid-cols-1 sm:grid-cols-2 gap-2.5 text-xs">
+                                {routingProfile.routing_eligibility.checks.map((chk) => (
+                                    <div
+                                        key={chk.code}
+                                        className="rounded-xl border border-border bg-background px-3 py-2.5 flex items-start gap-2"
+                                    >
+                                        <span className={chk.passed ? "text-verified font-bold" : "text-pending font-bold"}>
+                                            {chk.passed ? "✓" : "!"}
+                                        </span>
+                                        <div className="min-w-0">
+                                            <div className="font-medium text-foreground">{chk.code.replace(/_/g, " ")}</div>
+                                            <div className="text-muted mt-0.5">{chk.detail}</div>
+                                        </div>
+                                    </div>
+                                ))}
+                            </div>
+                        )}
+                    </div>
+
+                    {/* Services Management (Submit Pending + Toggle Availability of Approved) */}
+                    {orgId && (
+                        <div className="rounded-2xl border border-border bg-card p-5 space-y-5">
+                            <div className="flex items-center gap-2">
+                                <Wrench className="h-4 w-4 text-primary" />
+                                <h3 className="font-display text-base font-semibold text-foreground">
+                                    Specialized Service Capabilities
+                                </h3>
+                            </div>
+                            <p className="text-xs text-muted">
+                                Only institutionally approved, active, and available services are matched by routing. Newly submitted services enter as Pending until reviewed.
+                            </p>
+
+                            {servicesList.length > 0 ? (
+                                <ul className="divide-y divide-border rounded-xl border border-border bg-background">
+                                    {servicesList.map((svc) => (
+                                        <li key={svc.id} className="p-3.5 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+                                            <div className="min-w-0">
+                                                <div className="text-sm font-medium text-foreground flex flex-wrap items-center gap-2">
+                                                    <span>{formatServiceLabel(svc.service_code, catalog)}</span>
+                                                    <ToneBadge tone={APPROVAL_TONE[svc.approval_status] || "muted"}>
+                                                        {svc.approval_status}
+                                                    </ToneBadge>
+                                                    {svc.approval_status === "APPROVED" && (
+                                                        <ToneBadge tone={svc.is_available !== false ? "info" : "muted"}>
+                                                            {svc.is_available !== false ? "Available" : "Paused"}
+                                                        </ToneBadge>
+                                                    )}
+                                                </div>
+                                                {svc.notes && (
+                                                    <div className="text-xs text-muted mt-1">{svc.notes}</div>
+                                                )}
+                                            </div>
+                                            {svc.approval_status === "APPROVED" ? (
+                                                <button
+                                                    type="button"
+                                                    data-testid={`toggle-service-${svc.service_code}`}
+                                                    onClick={() => handleToggleServiceAvailability(svc)}
+                                                    className="rounded-full border border-border bg-card hover:bg-accent px-3.5 py-1.5 text-xs font-medium text-foreground shrink-0"
+                                                >
+                                                    {svc.is_available !== false ? "Pause Service" : "Mark Available"}
+                                                </button>
+                                            ) : (
+                                                <span className="text-[11px] text-muted shrink-0">
+                                                    Awaiting institutional approval
+                                                </span>
+                                            )}
+                                        </li>
+                                    ))}
+                                </ul>
+                            ) : (
+                                <div className="rounded-xl border border-dashed border-border p-4 text-xs text-muted">
+                                    No explicit services registered yet. Submit your organization&apos;s verified capabilities below.
+                                </div>
+                            )}
+
+                            <form onSubmit={handleSubmitService} className="grid grid-cols-1 sm:grid-cols-3 gap-3 items-end">
+                                <div>
+                                    <label className="text-xs font-medium text-secondary block mb-1">
+                                        Add service for verification
+                                    </label>
+                                    <select
+                                        data-testid="ngo-service-select"
+                                        value={newServiceCode}
+                                        onChange={(e) => setNewServiceCode(e.target.value)}
+                                        className="w-full rounded-xl border border-border bg-background px-3 py-2 text-xs text-foreground focus:outline-none focus:ring-2 focus:ring-primary/40"
+                                    >
+                                        {(compatibleCatalog.length > 0 ? compatibleCatalog : [{ code: "SHELTER_ACCOMMODATION", label: "Shelter and temporary accommodation" }]).map((item) => (
+                                            <option key={item.code} value={item.code}>
+                                                {item.label}
+                                            </option>
+                                        ))}
+                                    </select>
+                                </div>
+                                <div>
+                                    <label className="text-xs font-medium text-secondary block mb-1">
+                                        Capability notes (optional)
+                                    </label>
+                                    <input
+                                        type="text"
+                                        value={newServiceNotes}
+                                        onChange={(e) => setNewServiceNotes(e.target.value)}
+                                        placeholder="e.g. Licensed 12-bed shelter team"
+                                        className="w-full rounded-xl border border-border bg-background px-3 py-2 text-xs text-foreground focus:outline-none focus:ring-2 focus:ring-primary/40"
+                                    />
+                                </div>
+                                <button
+                                    type="submit"
+                                    disabled={submitting}
+                                    data-testid="ngo-submit-service-btn"
+                                    className="inline-flex items-center justify-center gap-1.5 rounded-full bg-primary hover:bg-primary-hover disabled:opacity-50 text-primary-foreground px-4 py-2 text-xs font-medium"
+                                >
+                                    <Plus className="h-3.5 w-3.5" /> Submit Service
+                                </button>
+                            </form>
+                        </div>
+                    )}
+
+                    {/* Service Areas Management */}
+                    {orgId && (
+                        <div className="rounded-2xl border border-border bg-card p-5 space-y-4">
+                            <div className="flex items-center justify-between gap-2">
+                                <div className="flex items-center gap-2">
+                                    <MapPin className="h-4 w-4 text-primary" />
+                                    <h3 className="font-display text-base font-semibold text-foreground">
+                                        Configured Service Areas
+                                    </h3>
+                                </div>
+                                <span className="text-xs text-muted">{areasList.length} area(s)</span>
+                            </div>
+                            <div className="flex flex-wrap gap-2">
+                                {areasList.length > 0 ? (
+                                    areasList.map((a) => (
+                                        <span
+                                            key={a.id || a.area_name}
+                                            className="inline-flex items-center gap-1.5 rounded-full border border-border bg-background px-3 py-1 text-xs font-medium text-foreground"
+                                        >
+                                            <MapPin className="h-3 w-3 text-primary" />
+                                            <span>{a.area_name}</span>
+                                            {a.radius_km && <span className="text-muted">({a.radius_km} km)</span>}
+                                            {a.id && (
+                                                <button
+                                                    type="button"
+                                                    aria-label={`Remove ${a.area_name}`}
+                                                    onClick={() => handleRemoveArea(a)}
+                                                    className="ml-1 text-muted hover:text-emergency"
+                                                >
+                                                    <Trash2 className="h-3 w-3" />
+                                                </button>
+                                            )}
+                                        </span>
+                                    ))
+                                ) : (
+                                    <span className="text-xs text-muted">
+                                        No specific service-area restrictions configured (bounded by response radius).
+                                    </span>
+                                )}
+                            </div>
+                            <form onSubmit={handleAddArea} className="flex flex-col sm:flex-row gap-2">
+                                <input
+                                    type="text"
+                                    value={newAreaName}
+                                    onChange={(e) => setNewAreaName(e.target.value)}
+                                    placeholder="Add service area or zone (e.g. Andheri West)"
+                                    data-testid="ngo-add-area-input"
+                                    className="flex-1 rounded-xl border border-border bg-background px-3 py-2 text-xs text-foreground focus:outline-none focus:ring-2 focus:ring-primary/40"
+                                />
+                                <button
+                                    type="submit"
+                                    data-testid="ngo-add-area-btn"
+                                    className="inline-flex items-center justify-center gap-1.5 rounded-full border border-border bg-card hover:bg-accent px-4 py-2 text-xs font-medium text-foreground"
+                                >
+                                    <Plus className="h-3.5 w-3.5" /> Add Area
+                                </button>
+                            </form>
+                        </div>
+                    )}
+
+                    {/* Operational Availability & Capacity Controls */}
+                    {orgId && (
+                        <div className="rounded-2xl border border-border bg-card p-5 space-y-4">
+                            <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+                                <div className="flex items-center gap-2">
+                                    <Power className="h-4 w-4 text-primary" />
+                                    <div>
+                                        <h3 className="font-display text-base font-semibold text-foreground">
+                                            Operational Availability &amp; Capacity
+                                        </h3>
+                                        <p className="text-xs text-muted">
+                                            Active workload: {routingProfile?.availability?.active_workload_count ?? 0}
+                                            {routingProfile?.availability?.capacity_configured
+                                                ? ` / ${routingProfile.availability.max_active_cases} max cases`
+                                                : " case(s) · no capacity limit set"}
+                                        </p>
+                                    </div>
+                                </div>
+                                <div className="flex flex-wrap gap-2">
+                                    <button
+                                        type="button"
+                                        data-testid="ngo-toggle-availability-btn"
+                                        onClick={handleToggleOrgAvailability}
+                                        className="rounded-full bg-primary hover:bg-primary-hover text-primary-foreground px-4 py-2 text-xs font-medium"
+                                    >
+                                        {routingProfile?.availability?.is_available !== false
+                                            ? "Pause Organization Referrals"
+                                            : "Resume Organization Referrals"}
+                                    </button>
+                                    <button
+                                        type="button"
+                                        data-testid="ngo-duty-window-btn"
+                                        onClick={handleActivateDutyWindow}
+                                        className="rounded-full border border-border bg-background hover:bg-accent px-4 py-2 text-xs font-medium text-foreground"
+                                    >
+                                        {routingProfile?.availability?.active_duty_window
+                                            ? "Extend Duty Window (+8h)"
+                                            : "Go On Duty (8h)"}
+                                    </button>
+                                </div>
+                            </div>
+
+                            <form onSubmit={handleSaveOperationalSettings} className="grid grid-cols-1 sm:grid-cols-4 gap-3 items-end">
+                                <div>
+                                    <label className="text-xs font-medium text-secondary block mb-1">Operating hours</label>
+                                    <input
+                                        type="text"
+                                        value={opForm.operatingHours}
+                                        onChange={(e) => setOpForm((p) => ({ ...p, operatingHours: e.target.value }))}
+                                        placeholder="24x7 or 09:00-21:00"
+                                        className="w-full rounded-xl border border-border bg-background px-3 py-2 text-xs text-foreground"
+                                    />
+                                </div>
+                                <div>
+                                    <label className="text-xs font-medium text-secondary block mb-1">Max radius</label>
+                                    <input
+                                        type="text"
+                                        value={opForm.maxRadius}
+                                        onChange={(e) => setOpForm((p) => ({ ...p, maxRadius: e.target.value }))}
+                                        placeholder="e.g. 25 km"
+                                        className="w-full rounded-xl border border-border bg-background px-3 py-2 text-xs text-foreground"
+                                    />
+                                </div>
+                                <div>
+                                    <label className="text-xs font-medium text-secondary block mb-1">Max active cases</label>
+                                    <input
+                                        type="number"
+                                        min="1"
+                                        value={opForm.maxActiveCases}
+                                        onChange={(e) => setOpForm((p) => ({ ...p, maxActiveCases: e.target.value }))}
+                                        placeholder="Unset"
+                                        className="w-full rounded-xl border border-border bg-background px-3 py-2 text-xs text-foreground"
+                                    />
+                                </div>
+                                <button
+                                    type="submit"
+                                    disabled={submitting}
+                                    data-testid="ngo-save-operational-btn"
+                                    className="rounded-full border border-border bg-card hover:bg-accent px-4 py-2 text-xs font-medium text-foreground"
+                                >
+                                    Save Routing Settings
+                                </button>
+                            </form>
+                        </div>
+                    )}
+                </section>
+            )}
 
             <section>
                 <SectionHeader eyebrow="Organization" title="Details" />
@@ -86,7 +641,7 @@ export default function NGOProfile() {
                         </span>
                         <div>
                             <div className="text-foreground font-medium">Registered name</div>
-                            <div className="text-xs text-muted">{NGO_ORG.name}</div>
+                            <div className="text-xs text-muted">{displayName}</div>
                         </div>
                     </div>
                     <div className="flex items-center gap-3">
@@ -95,7 +650,7 @@ export default function NGOProfile() {
                         </span>
                         <div>
                             <div className="text-foreground font-medium">Contact</div>
-                            <div className="text-xs text-muted">{NGO_ORG.contact}</div>
+                            <div className="text-xs text-muted">{displayContact}</div>
                         </div>
                     </div>
                 </div>
@@ -104,51 +659,77 @@ export default function NGOProfile() {
             <section>
                 <SectionHeader eyebrow="Members" title="Authorized members" />
                 <ul className="rounded-2xl border border-border bg-card divide-y divide-border">
-                    {NGO_ORG.members.map((m) => (
-                        <li key={m.name} className="flex items-center gap-4 p-4">
-                            <span className="grid place-items-center h-9 w-9 rounded-full bg-soft-teal text-primary font-medium shrink-0 text-xs">
-                                {m.name.split(" ").map((s) => s[0]).join("").slice(0, 2)}
-                            </span>
-                            <div className="flex-1 min-w-0">
-                                <div className="text-sm font-medium text-foreground">{m.name}</div>
-                                <div className="text-xs text-muted">{m.role}</div>
-                            </div>
-                            <ToneBadge tone="verified">Active</ToneBadge>
-                        </li>
-                    ))}
+                    {members.length > 0 ? (
+                        members.map((m) => (
+                            <li key={m.user_id || m.name} className="flex items-center gap-4 p-4">
+                                <span className="grid place-items-center h-9 w-9 rounded-full bg-soft-teal text-primary font-medium shrink-0 text-xs">
+                                    {(m.name || "M").split(" ").map((s) => s[0]).join("").slice(0, 2)}
+                                </span>
+                                <div className="flex-1 min-w-0">
+                                    <div className="text-sm font-medium text-foreground">{m.name}</div>
+                                    <div className="text-xs text-muted">{m.role}</div>
+                                </div>
+                                <ToneBadge tone={m.active ? "verified" : "pending"}>
+                                    {m.active ? "Active" : "Pending"}
+                                </ToneBadge>
+                            </li>
+                        ))
+                    ) : (
+                        <li className="p-4 text-xs text-muted">No authorized team members loaded.</li>
+                    )}
                 </ul>
             </section>
 
-            <section>
-                <SectionHeader eyebrow="Coverage" title="Service areas" />
-                <div className="rounded-2xl border border-border bg-card p-5 flex flex-wrap gap-2">
-                    {NGO_ORG.areasServed.map((a) => (
-                        <ToneBadge key={a} tone="info">
-                            <MapPin className="h-3 w-3" /> {a}
-                        </ToneBadge>
-                    ))}
-                </div>
-            </section>
+            {!online && (
+                <section>
+                    <SectionHeader eyebrow="Coverage" title="Service areas" />
+                    <div className="rounded-2xl border border-border bg-card p-5 flex flex-wrap gap-2">
+                        {areasList.map((a) => (
+                            <ToneBadge key={a.area_name} tone="info">
+                                <MapPin className="h-3 w-3" /> {a.area_name}
+                            </ToneBadge>
+                        ))}
+                    </div>
+                </section>
+            )}
 
             <section>
                 <SectionHeader eyebrow="Activity" title="Case history" />
                 <div className="grid grid-cols-2 lg:grid-cols-4 gap-4">
-                    <StatCard label="New referrals" value={NGO_STATS.newReferrals} icon={Inbox} tone="primary" />
-                    <StatCard label="Active cases" value={NGO_STATS.active} icon={Handshake} tone="info" />
-                    <StatCard label="Completed (all time)" value={NGO_STATS.completedAllTime} icon={CheckCircle2} tone="verified" />
-                    <StatCard label="Avg response" value={NGO_STATS.avgResponse} icon={Clock3} tone="resolved" />
+                    <StatCard label="New referrals" value={dashStats.newReferrals} icon={Inbox} tone="primary" />
+                    <StatCard label="Active cases" value={dashStats.active} icon={Handshake} tone="info" />
+                    <StatCard label="Completed (all time)" value={dashStats.completedAllTime} icon={CheckCircle2} tone="verified" />
+                    <StatCard label="Avg response" value={dashStats.avgResponse} icon={Clock3} tone="resolved" />
                 </div>
             </section>
 
             <section>
-                <SectionHeader eyebrow="Community" title="Recognition" />
+                <SectionHeader eyebrow="Verification" title="Partner Readiness &amp; Compliance" />
                 <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
-                    {NGO_RECOGNITION.map((r) => (
-                        <div key={r.title} className="rounded-2xl border border-border bg-card p-5">
-                            <ToneBadge tone={r.tone}>{r.title}</ToneBadge>
-                            <div className="text-xs text-muted mt-3">{r.note}</div>
+                    <div className="rounded-2xl border border-border bg-card p-5">
+                        <ToneBadge tone={APPROVAL_TONE[orgRecord?.approval_status] || "muted"}>
+                            Institutional Status: {orgRecord?.approval_status || "Unverified"}
+                        </ToneBadge>
+                        <div className="text-xs text-muted mt-3">
+                            {orgRecord?.address ? `${orgRecord.address}, ${orgRecord.state_district || ""}` : "Address managed under institutional registration."}
                         </div>
-                    ))}
+                    </div>
+                    <div className="rounded-2xl border border-border bg-card p-5">
+                        <ToneBadge tone={servicesList.some((s) => s.approval_status === "APPROVED") ? "verified" : "pending"}>
+                            Approved Services: {servicesList.filter((s) => s.approval_status === "APPROVED").length}
+                        </ToneBadge>
+                        <div className="text-xs text-muted mt-3">
+                            Intelligent case routing evaluates approved services, geographic zones, and live capacity.
+                        </div>
+                    </div>
+                    <div className="rounded-2xl border border-border bg-card p-5">
+                        <ToneBadge tone={eligibilitySummary.eligible ? "verified" : "pending"}>
+                            Routing Checks: {eligibilitySummary.passedCount}/{eligibilitySummary.totalCount}
+                        </ToneBadge>
+                        <div className="text-xs text-muted mt-3">
+                            Derived live from your active organization membership and routing configuration.
+                        </div>
+                    </div>
                 </div>
             </section>
 
@@ -159,8 +740,8 @@ export default function NGOProfile() {
                         <Users className="h-5 w-5" />
                     </span>
                     <div className="flex-1">
-                        <div className="text-sm font-medium text-foreground">{NGO_ORG.members.length} authorized members</div>
-                        <div className="text-xs text-muted mt-0.5">Coverage across {NGO_ORG.areasServed.length} service areas</div>
+                        <div className="text-sm font-medium text-foreground">{members.length} authorized members</div>
+                        <div className="text-xs text-muted mt-0.5">Coverage across {areasList.length} service areas</div>
                     </div>
                     <ToneBadge tone="verified">Verified team</ToneBadge>
                 </div>
@@ -218,12 +799,12 @@ export default function NGOProfile() {
                     <button
                         type="button"
                         data-testid="ngo-logout-btn"
-                        onClick={() => {
-                            // Clear current user/role from shared state and return to main login.
+                        onClick={async () => {
+                            await logoutSession();
                             clearOnboarding();
+                            setProfile(null);
                             toast.success("Logged out successfully.");
-                            setRole(null);
-                            navigate("/login");
+                            navigate("/login", { replace: true });
                         }}
                         className="inline-flex items-center justify-center gap-2 rounded-full border border-emergency/30 bg-emergency/10 hover:bg-emergency/20 text-emergency px-5 py-2 text-xs font-semibold transition-colors"
                     >
@@ -246,7 +827,7 @@ export default function NGOProfile() {
                                         NGO Data Confidentiality Policy
                                     </h3>
                                     <p className="text-xs text-muted">
-                                        Authorized partner privacy & case protection
+                                        Authorized partner privacy &amp; case protection
                                     </p>
                                 </div>
                             </div>
@@ -266,7 +847,7 @@ export default function NGOProfile() {
                                         Partner Data Protection
                                     </div>
                                     <p className="mt-1">
-                                        As a verified NGO partner, case files and shelter handoffs are stored with end-to-end encryption. Uninvolved third parties never access sensitive victim records.
+                                        As a verified NGO partner, case files and shelter handoffs are stored with strict role-scoped access control. Uninvolved third parties never access sensitive child records.
                                     </p>
                                 </div>
                             </div>
@@ -297,7 +878,7 @@ export default function NGOProfile() {
                                         Safeguarding Guidelines
                                     </h3>
                                     <p className="text-xs text-muted">
-                                        Handoff protocol & legal compliance
+                                        Handoff protocol &amp; legal compliance
                                     </p>
                                 </div>
                             </div>
@@ -342,10 +923,10 @@ export default function NGOProfile() {
                                 </span>
                                 <div>
                                     <h3 className="font-display text-lg font-semibold text-foreground">
-                                        Organization Settings
+                                        Organization Routing Settings
                                     </h3>
                                     <p className="text-xs text-muted">
-                                        Service zones & automated dispatch
+                                        Operating hours, response radius &amp; active workload cap
                                     </p>
                                 </div>
                             </div>
@@ -357,31 +938,40 @@ export default function NGOProfile() {
                                 <X className="h-4 w-4" />
                             </button>
                         </div>
-                        <form onSubmit={handleSaveSettings} className="space-y-4">
+                        <form onSubmit={handleSaveOperationalSettings} className="space-y-4">
                             <div>
                                 <label className="text-xs font-medium text-secondary block mb-1">
-                                    Primary Response Zone
+                                    Operating Hours (24x7 or HH:MM-HH:MM IST)
                                 </label>
-                                <select
-                                    value={settings.primaryArea}
-                                    onChange={(e) => setSettings({ ...settings, primaryArea: e.target.value })}
-                                    className="w-full rounded-xl border border-border bg-background px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-primary/40"
-                                >
-                                    <option value="Kalyan & Thane Zone">Kalyan & Thane District Zone</option>
-                                    <option value="Dombivli Zone">Dombivli East/West Zone</option>
-                                    <option value="Mumbai Metropolitan">Mumbai Metropolitan Area</option>
-                                </select>
-                            </div>
-                            <div className="flex items-center justify-between rounded-xl border border-border bg-background p-3">
-                                <div>
-                                    <div className="text-sm font-medium text-foreground">Auto-Assign Incoming Referrals</div>
-                                    <div className="text-xs text-muted">Automatically route incoming cases to available team professionals</div>
-                                </div>
                                 <input
-                                    type="checkbox"
-                                    checked={settings.autoAssign}
-                                    onChange={(e) => setSettings({ ...settings, autoAssign: e.target.checked })}
-                                    className="h-4 w-4 rounded accent-primary"
+                                    type="text"
+                                    value={opForm.operatingHours}
+                                    onChange={(e) => setOpForm((p) => ({ ...p, operatingHours: e.target.value }))}
+                                    className="w-full rounded-xl border border-border bg-background px-3 py-2 text-sm text-foreground"
+                                />
+                            </div>
+                            <div>
+                                <label className="text-xs font-medium text-secondary block mb-1">
+                                    Maximum Response Radius
+                                </label>
+                                <input
+                                    type="text"
+                                    value={opForm.maxRadius}
+                                    onChange={(e) => setOpForm((p) => ({ ...p, maxRadius: e.target.value }))}
+                                    placeholder="e.g. 25 km"
+                                    className="w-full rounded-xl border border-border bg-background px-3 py-2 text-sm text-foreground"
+                                />
+                            </div>
+                            <div>
+                                <label className="text-xs font-medium text-secondary block mb-1">
+                                    Maximum Active Cases (leave blank if unconfigured)
+                                </label>
+                                <input
+                                    type="number"
+                                    min="1"
+                                    value={opForm.maxActiveCases}
+                                    onChange={(e) => setOpForm((p) => ({ ...p, maxActiveCases: e.target.value }))}
+                                    className="w-full rounded-xl border border-border bg-background px-3 py-2 text-sm text-foreground"
                                 />
                             </div>
                             <div className="pt-2 flex justify-end gap-2">
@@ -394,6 +984,7 @@ export default function NGOProfile() {
                                 </button>
                                 <button
                                     type="submit"
+                                    disabled={submitting}
                                     className="rounded-full bg-primary text-primary-foreground px-5 py-2 text-xs font-medium"
                                 >
                                     Save Preferences

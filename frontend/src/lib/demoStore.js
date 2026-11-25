@@ -7,26 +7,21 @@ export const L1_ASSIST_UPDATED_EVENT = "nirikshan:l1-assist-updated";
 export const L2_CASES_UPDATED_EVENT = "nirikshan:l2-cases-updated";
 export const L3_CASES_UPDATED_EVENT = "nirikshan:l3-cases-updated";
 
-if (typeof window !== "undefined") {
+const DEMO_STATE_KEY = "nirikshan_demo_state_v1";
+function loadDemoState() {
     try {
-        [window.localStorage, window.sessionStorage].forEach((storage) => {
-            if (!storage) return;
-            const toRemove = [];
-            for (let i = 0; i < storage.length; i++) {
-                const k = storage.key(i);
-                if (k && k.startsWith("nirikshan")) toRemove.push(k);
-            }
-            toRemove.forEach((k) => storage.removeItem(k));
-        });
-        ["onboardingComplete", "onboardingName", "onboardingPhone", "onboardingState", "onboardingDistrict"].forEach((k) => {
-            try { window.localStorage.removeItem(k); } catch {}
-        });
-    } catch {
-        // ignore
-    }
+        const saved = window.localStorage.getItem(DEMO_STATE_KEY);
+        if (saved) return { ...createInitialDemoState(), ...JSON.parse(saved) };
+    } catch { /* use the bundled starter state when storage is unavailable */ }
+    return createInitialDemoState();
 }
-
-let state = createInitialDemoState();
+const state = new Proxy(loadDemoState(), {
+    set(target, key, value) {
+        target[key] = value;
+        try { window.localStorage.setItem(DEMO_STATE_KEY, JSON.stringify(target)); } catch { /* storage is optional */ }
+        return true;
+    },
+});
 
 function emit(eventName) {
     if (typeof window !== "undefined" && eventName) {

@@ -1,0 +1,35 @@
+{
+  "id": "post-auth-login",
+  "variant": "admin",
+  "method": "POST",
+  "path": "/api/auth/login",
+  "auth": "public",
+  "phase": "auth",
+  "request": {
+    "body": {
+      "email": "admin@nirikshan.demo",
+      "password": "<redacted-demo-password>"
+    }
+  },
+  "response": {
+    "status": 200,
+    "body": {
+      "access_token": "<jwt>",
+      "refresh_token": "cmwigpbohyr5",
+      "expires_at": "<volatile>",
+      "user": {
+        "id": "<volatile>",
+        "email": "admin@nirikshan.demo"
+      }
+    }
+  },
+  "meta": {
+    "capturedAt": "2026-11-09T13:07:39.196Z",
+    "volatileKeys": [
+      "expires_at",
+      "id"
+    ],
+    "dynamicParams": [],
+    "notes": "fixture role login; real tokens live in contract-token.json (golden is scrubbed)"
+  }
+}

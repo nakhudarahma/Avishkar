@@ -8,6 +8,8 @@ import { Folder, Plus, FileText, Trash2, ArrowRight, CheckCircle2 } from "lucide
 import { CASES, OBSERVATIONS } from "@/lib/mockData";
 import { getDrafts, deleteDraft } from "@/lib/draftsStore";
 import { getL2ResolvedCases, L2_CASES_UPDATED_EVENT } from "@/lib/l2ActiveCasesStore";
+import { getAccessToken, listCases } from "@/lib/api";
+import { useRealtimeDomain } from "@/lib/realtime";
 
 const isActive = (c) => c.status !== "resolved" && !c.resolvedByL3;
 
@@ -61,29 +63,47 @@ export default function MyCases() {
     const [tab, setTab] = useState("active");
     const [drafts, setDrafts] = useState([]);
     const [resolvedFromStore, setResolvedFromStore] = useState([]);
+    const [backendCases, setBackendCases] = useState(() => getAccessToken() ? [] : null);
     const navigate = useNavigate();
 
+    const online = Boolean(getAccessToken());
+    const reloadCases = React.useCallback(() => {
+        if (!online) {
+            setBackendCases(null);
+            return;
+        }
+        listCases().then((rows) => setBackendCases(rows)).catch(() => setBackendCases([]));
+    }, [online]);
+
     useEffect(() => {
+        let active = true;
+        if (online) {
+            listCases().then((rows) => { if (active) setBackendCases(rows); }).catch(() => { if (active) setBackendCases([]); });
+        } else {
+            setBackendCases(null);
+        }
         const sync = () => {
             setDrafts(getDrafts());
-            // TODO: BACKEND: fetch citizen cases/resolved outcomes from server.
-            setResolvedFromStore(getL2ResolvedCases());
+            setResolvedFromStore(online ? [] : getL2ResolvedCases());
         };
         sync();
         window.addEventListener(L2_CASES_UPDATED_EVENT, sync);
-        return () => window.removeEventListener(L2_CASES_UPDATED_EVENT, sync);
-    }, [tab]);
+        return () => { active = false; window.removeEventListener(L2_CASES_UPDATED_EVENT, sync); };
+    }, [tab, online]);
+
+    useRealtimeDomain(["cases", "notifications"], reloadCases, { enabled: online });
 
     const resolvedList = useMemo(() => {
         const storeIds = new Set(resolvedFromStore.map((c) => c.id));
-        const staticResolved = CASES.filter((c) => !isActive(c) && !storeIds.has(c.id));
+        const source = backendCases || CASES;
+        const staticResolved = source.filter((c) => !isActive(c) && !storeIds.has(c.id));
         return [...resolvedFromStore, ...staticResolved];
-    }, [resolvedFromStore]);
+    }, [resolvedFromStore, backendCases]);
 
     const activeList = useMemo(() => {
         const resolvedIds = new Set(resolvedList.map((c) => c.id));
-        return CASES.filter((c) => isActive(c) && !resolvedIds.has(c.id));
-    }, [resolvedList]);
+        return (backendCases || CASES).filter((c) => isActive(c) && !resolvedIds.has(c.id));
+    }, [resolvedList, backendCases]);
 
     const list = useMemo(() => {
         if (tab === "active") return activeList;

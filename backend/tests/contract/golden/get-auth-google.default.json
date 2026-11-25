@@ -1,0 +1,25 @@
+{
+  "id": "get-auth-google",
+  "variant": "default",
+  "method": "GET",
+  "path": "/api/auth/google",
+  "auth": "public",
+  "phase": "auth",
+  "request": {
+    "query": {
+      "redirect_to": "/dashboard"
+    }
+  },
+  "response": {
+    "status": 200,
+    "body": {
+      "url": "https://nhoucxciymoruxjdfwsv.supabase.co/auth/v1/authorize?provider=google&redirect_to=%2Fdashboard"
+    }
+  },
+  "meta": {
+    "capturedAt": "2026-11-09T13:07:41.294Z",
+    "volatileKeys": [],
+    "dynamicParams": [],
+    "notes": "returns Supabase authorize URL"
+  }
+}

@@ -1,0 +1,44 @@
+{
+  "id": "get-organizations",
+  "variant": "admin",
+  "method": "GET",
+  "path": "/api/organizations",
+  "auth": "admin",
+  "phase": "read",
+  "request": {},
+  "response": {
+    "status": 200,
+    "body": [
+      {
+        "id": "<volatile>",
+        "name": "Nirikshan Demo Child Support",
+        "organization_type": "NGO",
+        "approval_status": "APPROVED",
+        "created_at": "<volatile>"
+      },
+      {
+        "id": "<volatile>",
+        "name": "Nirikshan Demo Medical Unit",
+        "organization_type": "HOSPITAL",
+        "approval_status": "APPROVED",
+        "created_at": "<volatile>"
+      },
+      {
+        "id": "<volatile>",
+        "name": "Nirikshan Demo Police Precinct",
+        "organization_type": "POLICE",
+        "approval_status": "APPROVED",
+        "created_at": "<volatile>"
+      }
+    ]
+  },
+  "meta": {
+    "capturedAt": "2026-11-09T13:08:48.689Z",
+    "volatileKeys": [
+      "created_at",
+      "id"
+    ],
+    "dynamicParams": [],
+    "notes": "admin sees all orgs"
+  }
+}

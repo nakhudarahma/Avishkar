@@ -1,0 +1,180 @@
+{
+  "id": "get-cases-search",
+  "variant": "by-query",
+  "method": "GET",
+  "path": "/api/cases/search",
+  "auth": "pcrn1",
+  "phase": "read",
+  "request": {
+    "query": {
+      "q": "NR-CT"
+    }
+  },
+  "response": {
+    "status": 200,
+    "body": [
+      {
+        "id": "<volatile>",
+        "case_code": "NR-CT017",
+        "status": "ROUTING",
+        "emergency_level": "STANDARD",
+        "location_label": "NR-CT fixture spot 17",
+        "created_at": "<volatile>",
+        "updated_at": "<volatile>"
+      },
+      {
+        "id": "<volatile>",
+        "case_code": "NR-CT016",
+        "status": "ASSIGNED",
+        "emergency_level": "IMMEDIATE",
+        "location_label": "NR-CT fixture spot 16",
+        "created_at": "<volatile>",
+        "updated_at": "<volatile>"
+      },
+      {
+        "id": "<volatile>",
+        "case_code": "NR-CT015",
+        "status": "VERIFIED",
+        "emergency_level": "URGENT",
+        "location_label": "NR-CT fixture spot 15",
+        "created_at": "<volatile>",
+        "updated_at": "<volatile>"
+      },
+      {
+        "id": "<volatile>",
+        "case_code": "NR-CT014",
+        "status": "VERIFICATION",
+        "emergency_level": "URGENT",
+        "location_label": "NR-CT fixture spot 14",
+        "created_at": "<volatile>",
+        "updated_at": "<volatile>"
+      },
+      {
+        "id": "<volatile>",
+        "case_code": "NR-CT013",
+        "status": "CLOSED",
+        "emergency_level": "STANDARD",
+        "location_label": "NR-CT fixture spot 13",
+        "created_at": "<volatile>",
+        "updated_at": "<volatile>"
+      },
+      {
+        "id": "<volatile>",
+        "case_code": "NR-CT012",
+        "status": "FOLLOW_UP",
+        "emergency_level": "URGENT",
+        "location_label": "NR-CT fixture spot 12",
+        "created_at": "<volatile>",
+        "updated_at": "<volatile>"
+      },
+      {
+        "id": "<volatile>",
+        "case_code": "NR-CT011",
+        "status": "INTERVENTION",
+        "emergency_level": "STANDARD",
+        "location_label": "NR-CT fixture spot 11",
+        "created_at": "<volatile>",
+        "updated_at": "<volatile>"
+      },
+      {
+        "id": "<volatile>",
+        "case_code": "NR-CT010",
+        "status": "ORG_PENDING",
+        "emergency_level": "URGENT",
+        "location_label": "NR-CT fixture spot 10",
+        "created_at": "<volatile>",
+        "updated_at": "<volatile>"
+      },
+      {
+        "id": "<volatile>",
+        "case_code": "NR-CT009",
+        "status": "NEEDS_SUPPORT",
+        "emergency_level": "STANDARD",
+        "location_label": "NR-CT fixture spot 9",
+        "created_at": "<volatile>",
+        "updated_at": "<volatile>"
+      },
+      {
+        "id": "<volatile>",
+        "case_code": "NR-CT008",
+        "status": "NOT_VERIFIED",
+        "emergency_level": "URGENT",
+        "location_label": "NR-CT fixture spot 8",
+        "created_at": "<volatile>",
+        "updated_at": "<volatile>"
+      },
+      {
+        "id": "<volatile>",
+        "case_code": "NR-CT007",
+        "status": "VERIFIED",
+        "emergency_level": "STANDARD",
+        "location_label": "NR-CT fixture spot 7",
+        "created_at": "<volatile>",
+        "updated_at": "<volatile>"
+      },
+      {
+        "id": "<volatile>",
+        "case_code": "NR-CT006",
+        "status": "VERIFICATION",
+        "emergency_level": "IMMEDIATE",
+        "location_label": "NR-CT fixture spot 6",
+        "created_at": "<volatile>",
+        "updated_at": "<volatile>"
+      },
+      {
+        "id": "<volatile>",
+        "case_code": "NR-CT005",
+        "status": "ACCEPTED",
+        "emergency_level": "STANDARD",
+        "location_label": "NR-CT fixture spot 5",
+        "created_at": "<volatile>",
+        "updated_at": "<volatile>"
+      },
+      {
+        "id": "<volatile>",
+        "case_code": "NR-CT004",
+        "status": "ASSIGNED",
+        "emergency_level": "URGENT",
+        "location_label": "NR-CT fixture spot 4",
+        "created_at": "<volatile>",
+        "updated_at": "<volatile>"
+      },
+      {
+        "id": "<volatile>",
+        "case_code": "NR-CT003",
+        "status": "ROUTING",
+        "emergency_level": "STANDARD",
+        "location_label": "NR-CT fixture spot 3",
+        "created_at": "<volatile>",
+        "updated_at": "<volatile>"
+      },
+      {
+        "id": "<volatile>",
+        "case_code": "NR-CT002",
+        "status": "PENDING_ROUTING",
+        "emergency_level": "URGENT",
+        "location_label": "NR-CT fixture spot 2",
+        "created_at": "<volatile>",
+        "updated_at": "<volatile>"
+      },
+      {
+        "id": "<volatile>",
+        "case_code": "NR-CT001",
+        "status": "SUBMITTED",
+        "emergency_level": "STANDARD",
+        "location_label": "NR-CT fixture spot 1",
+        "created_at": "<volatile>",
+        "updated_at": "<volatile>"
+      }
+    ]
+  },
+  "meta": {
+    "capturedAt": "2026-11-09T13:08:26.360Z",
+    "volatileKeys": [
+      "created_at",
+      "id",
+      "updated_at"
+    ],
+    "dynamicParams": []
+  }
+}
